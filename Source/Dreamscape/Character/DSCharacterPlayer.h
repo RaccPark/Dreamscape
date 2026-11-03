@@ -132,17 +132,26 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<class UDSPlayerFSMComponent> PlayerFSMComponent;
 
-	// 스탯 컴포넌트. 최대 체력·스테미나와 업그레이드 포인트의 소유자다.
+	// 스탯 컴포넌트
+	// 최대 체력, 스테미나와 업그레이드 포인트의 소유자다.
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<class UDSPlayerStatsComponent> StatsComponent;
 
-	// 현재 체력·스테미나와 피격 상태. 적과 공유하는 UDSVitalityComponent의 플레이어 파생
+	// 현재 체력, 스테미나와 피격 상태
+	// 적과 공유하는 UDSVitalityComponent의 플레이어 파생
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<class UDSPlayerVitalityComponent> VitalityComponent;
 
-	// 기본 공격 — 콤보 · 히트박스 판정 · 피해 계산 · 무기 장착
+	// 기본 공격
+	// 콤보, 히트박스 판정, 피해 계산, 무기 장착
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<class UDSPlayerCombatComponent> CombatComponent;
+
+	// 보조 공격
+	// 슬롯, 충전, 발동, 회복
+	// 피해는 CombatComponent가 담당
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UDSPlayerSubAbilityComponent> SubAbilityComponent;
 
 	// Inventory Component
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Inventory, Meta = (AllowPrivateAccess = "true"))
@@ -183,6 +192,9 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Player")
 	class UDSPlayerCombatComponent* GetCombatComponent() const;
+
+	UFUNCTION(BlueprintPure, Category = "Player")
+	class UDSPlayerSubAbilityComponent* GetSubAbilityComponent() const;
 
 	class UInputMappingContext* GetDefaultMappingContext() const;
 
@@ -228,6 +240,9 @@ protected:
 	// CombatComponent의 공격 시퀀스 종료 이벤트를 FSM으로 넘긴다.
 	UFUNCTION()
 	void HandleAttackSequenceEnded();
+
+	UFUNCTION()
+	void HandleSubAbilityEnded();
 
 
 // ==================================================

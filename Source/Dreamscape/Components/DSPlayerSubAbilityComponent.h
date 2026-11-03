@@ -70,6 +70,8 @@ protected:
 	// void ActivateExplosion(const class UDSSubAbilityData* Data);
 	// void ActivateDash(const class UDSSubAbilityData* Data);
 
+	void HandleArrowHit(AActor* HitActor, const FVector& Direction, const class UDSSubAbilityData* Data);
+
 	void StartRecovery();
 	void OnRecoveryComplete();
 

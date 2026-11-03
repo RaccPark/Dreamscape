@@ -5,6 +5,7 @@
 #include "Character/DSCharacterPlayer.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/DSPlayerFSMComponent.h"
+#include "Components/DSPlayerSubAbilityComponent.h"
 
 void UDSPlayerState_Idle::Enter()
 {
@@ -67,7 +68,12 @@ void UDSPlayerState_Idle::OnSubAttackPressed()
 		return;
 	}
 
-	// 향후 구현 필요한 부분
 	// SubAbilityComponent->CanBeginCharge()가 false면 전이하지 않음(빈 슬롯, 회복 중, 스테미나 부족)
+	UDSPlayerSubAbilityComponent* SubAbilityComponent = PlayerCharacter->GetSubAbilityComponent();
+	if (!SubAbilityComponent || !SubAbilityComponent->CanBeginCharge())
+	{
+		return;
+	}
+
 	OwnerFSMComponent->ChangeState(EPlayerStateType::EPS_SubAttack);
 }

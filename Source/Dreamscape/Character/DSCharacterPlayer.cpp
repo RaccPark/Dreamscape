@@ -24,6 +24,7 @@
 #include "Components/DSPlayerStatsComponent.h"
 #include "Components/DSPlayerVitalityComponent.h"
 #include "Components/DSPlayerCombatComponent.h"
+#include "Components/DSPlayerSubAbilityComponent.h"
 
 #include "Animation/AnimMontage.h"
 
@@ -125,10 +126,11 @@ ADSCharacterPlayer::ADSCharacterPlayer()
 	// Player FSM Component
 	PlayerFSMComponent = CreateDefaultSubobject<UDSPlayerFSMComponent>(TEXT("PlayerFSMComponent"));
 
-	// Player Stats / Vitality / Combat Component
+	// Player Stats / Vitality / Combat Component / SubAbility Component
 	StatsComponent = CreateDefaultSubobject<UDSPlayerStatsComponent>(TEXT("StatsComponent"));
 	VitalityComponent = CreateDefaultSubobject<UDSPlayerVitalityComponent>(TEXT("VitalityComponent"));
 	CombatComponent = CreateDefaultSubobject<UDSPlayerCombatComponent>(TEXT("CombatComponent"));
+	SubAbilityComponent = CreateDefaultSubobject<UDSPlayerSubAbilityComponent>(TEXT("SubAbilityComponent"));
 
 	// Player Inventory Component
 	InventoryComponent = CreateDefaultSubobject<UDSInventoryComponent>(TEXT("InventoryComponent"));
@@ -189,6 +191,13 @@ void ADSCharacterPlayer::BeginPlay()
 	if (CombatComponent)
 	{
 		CombatComponent->OnAttackSequenceEnded.AddDynamic(this, &ADSCharacterPlayer::HandleAttackSequenceEnded);
+	}
+
+	// 보조 공격이 끝나면 FSM에 알린다
+	// 충전 취소, 발동 실패, 회복 완료
+	if (SubAbilityComponent)
+	{
+		SubAbilityComponent->OnSubAbilityEnded.AddDynamic(this, &ADSCharacterPlayer::HandleSubAbilityEnded);
 	}
 
 	APlayerController* PlayerController = CastChecked<APlayerController>(GetController());
@@ -581,6 +590,11 @@ UDSPlayerCombatComponent* ADSCharacterPlayer::GetCombatComponent() const
 	return CombatComponent;
 }
 
+UDSPlayerSubAbilityComponent* ADSCharacterPlayer::GetSubAbilityComponent() const
+{
+	return SubAbilityComponent;
+}
+
 UInputMappingContext* ADSCharacterPlayer::GetDefaultMappingContext() const
 {
 	return DefaultMappingContext;
@@ -843,6 +857,14 @@ void ADSCharacterPlayer::HandleAttackSequenceEnded()
 	if (PlayerFSMComponent)
 	{
 		PlayerFSMComponent->HandleComboActionEnd();
+	}
+}
+
+void ADSCharacterPlayer::HandleSubAbilityEnded()
+{
+	if (PlayerFSMComponent)
+	{
+		PlayerFSMComponent->HandleSubAttackEnded();
 	}
 }
 
