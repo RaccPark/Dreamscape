@@ -64,6 +64,27 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, Meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<class UInputAction> InteractAction;
 
+	// ===
+	// SubAbility
+	// ===
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UInputAction> SubAttackAction;
+
+	// SubAility Slots
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UInputAction> SubAbilitySlot01Action;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UInputAction> SubAbilitySlot02Action;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UInputAction> SubAbilitySlot03Action;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UInputAction> SubAbilitySlot04Action;
+
+	// ===
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = Input, Meta = (AllowPrivateAccess = "true"))
 	float TurnInterpSpeed;
 	
@@ -85,6 +106,16 @@ protected:
 	void OnPausePressed(const struct FInputActionValue& Value);
 
 	void OnInteractPressed(const struct FInputActionValue& Value);
+
+	// SubAbility
+	void HandleSubAttackPressed(const struct FInputActionValue& Value);
+	void HandleSubAttackReleased(const struct FInputActionValue& Value);
+
+	void OnSubAbilitySlot01(const struct FInputActionValue& Value);
+	void OnSubAbilitySlot02(const struct FInputActionValue& Value);
+	void OnSubAbilitySlot03(const struct FInputActionValue& Value);
+	void OnSubAbilitySlot04(const struct FInputActionValue& Value);
+	void SelectSubAbilitySlot(int32 SlotIndex);
 
 	// 데이터 에셋이 지정한 기준 이동 속도. 여기에 스탯 배수를 곱해 최종 속도를 만든다.
 	float DefaultMaxWalkSpeed;
@@ -140,7 +171,7 @@ protected:
 	// 현재 체력, 스테미나와 피격 상태
 	// 적과 공유하는 UDSVitalityComponent의 플레이어 파생
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
-	TObjectPtr<class UDSPlayerVitalityComponent> VitalityComponent;
+	TObjectPtr<class UDSPlayerVitalityComponent> PlayerVitalityComponent;
 
 	// 기본 공격
 	// 콤보, 히트박스 판정, 피해 계산, 무기 장착
@@ -279,19 +310,20 @@ public:
 	// 카메라 피킹(Shift) 사용 시 브로드캐스트
 	FSimpleMulticastDelegate OnCameraPeekStartedDelegate;
 
+
 // ==================================================
 // Camera Tuning Section (PIE 콘솔 전용)
 // ==================================================
 public:
-	// DSCam <FOV> <ArmLength> : 0 이하 인자는 현재 값 유지. 적용 후 화면 가로 폭을 로그로 출력
+	// DSCam <FOV> <ArmLength>: 0 이하 인자는 현재 값 유지. 적용 후 화면 가로 폭을 로그로 출력
 	UFUNCTION(Exec)
 	void DSCam(float NewFOV = 0.0f, float NewArmLength = 0.0f);
 
-	// DSCamYaw <Yaw> : 카메라를 해당 월드 Yaw로 회전 (절대값)
+	// DSCamYaw <Yaw>: 카메라를 해당 월드 Yaw로 회전 (절대값)
 	UFUNCTION(Exec)
 	void DSCamYaw(float NewYaw);
 
-	// DSCamRotate <DeltaYaw> : 현재 각도에서 상대 회전. 인자를 생략하면 90도씩 돈다.
+	// DSCamRotate <DeltaYaw>: 현재 각도에서 상대 회전. 인자를 생략하면 90도씩 돈다.
 	// 카메라가 회전해도 이동이 계속 화면 기준 앞으로 가는지 검증하는 용도.
 	UFUNCTION(Exec)
 	void DSCamRotate(float DeltaYaw = 90.0f);
@@ -300,19 +332,19 @@ public:
 // Stat / Vitality Tuning Section (PIE 콘솔 전용)
 // ==================================================
 public:
-	// DSVital : 현재 체력·스테미나·무적 여부와 파생 스탯을 로그로 출력
+	// DSVital: 현재 체력·스테미나·무적 여부와 파생 스탯을 로그로 출력
 	UFUNCTION(Exec)
 	void DSVital();
 
-	// DSDamage <Amount> : 자기 자신에게 피해를 준다. 무적 판정과 경직 전이를 그대로 탄다.
+	// DSDamage <Amount>: 자기 자신에게 피해를 준다. 무적 판정과 경직 전이를 그대로 탄다.
 	UFUNCTION(Exec)
 	void DSDamage(float Amount = 1.0f);
 
-	// DSStamina <Amount> : 스테미나를 소모한다. 자동 회복 확인용
+	// DSStamina <Amount>: 스테미나를 소모한다. 자동 회복 확인용
 	UFUNCTION(Exec)
 	void DSStamina(float Amount = 1.0f);
 
-	// DSUpgrade <Attack|SubAttack|Speed|Mobility> <포인트> : 업그레이드 포인트를 올린다
+	// DSUpgrade <Attack|SubAttack|Speed|Mobility> <포인트>: 업그레이드 포인트를 올린다
 	UFUNCTION(Exec)
 	void DSUpgrade(const FString& StatName, int32 Amount = 1);
 
@@ -320,11 +352,15 @@ public:
 // Combat Tuning Section (PIE 콘솔 전용)
 // ==================================================
 public:
-	// DSCombat : 현재 무기 · 최종 피해 · 배속 · 회복 시간 · 콤보 창을 로그로 출력
+	// 현재 무기, 최종 피해, 배속, 회복 시간, 콤보 창 로그 출력
 	UFUNCTION(Exec)
 	void DSCombat();
 
-	// DSWeaponTrace <0|1> : 무기 캡슐 트레이스 디버그 드로우 토글
+	// 무기 캡슐 트레이스 디버그 드로우 토글
 	UFUNCTION(Exec)
 	void DSWeaponTrace(int32 bEnabled = 1);
+
+	// 보조 능력 선택 슬롯, 데이터 수치, 최종 피해, 충전/회복 상태 로그 출력
+	UFUNCTION(Exec)
+	void DSSubAbility();
 };

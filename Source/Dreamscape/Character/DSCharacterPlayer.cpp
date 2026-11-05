@@ -30,6 +30,8 @@
 
 #include "Character/DSCharacterComboActionData.h"
 #include "Weapon/Data/DSWeaponItemData.h"
+#include "Character/Data/DSSubAbilityData.h"
+#include "Weapon/DSSubAbilityProjectile.h"
 
 #include "Components/DSInventoryComponent.h"
 
@@ -80,6 +82,32 @@ ADSCharacterPlayer::ADSCharacterPlayer()
 	{
 		InteractAction = InputActionInteractActionRef.Object;
 	}
+	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionSubAttackActionRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Character/Input/Actions/IA_SubAttack.IA_SubAttack'"));
+	if (InputActionSubAttackActionRef.Object)
+	{
+		SubAttackAction = InputActionSubAttackActionRef.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionSubAbilitySlot01ActionRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Character/Input/Actions/IA_SubAbilitySlot01.IA_SubAbilitySlot01'"));
+	if (InputActionSubAbilitySlot01ActionRef.Object)
+	{
+		SubAbilitySlot01Action = InputActionSubAbilitySlot01ActionRef.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionSubAbilitySlot02ActionRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Character/Input/Actions/IA_SubAbilitySlot02.IA_SubAbilitySlot02'"));
+	if (InputActionSubAbilitySlot02ActionRef.Object)
+	{
+		SubAbilitySlot02Action = InputActionSubAbilitySlot02ActionRef.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionSubAbilitySlot03ActionRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Character/Input/Actions/IA_SubAbilitySlot03.IA_SubAbilitySlot03'"));
+	if (InputActionSubAbilitySlot03ActionRef.Object)
+	{
+		SubAbilitySlot03Action = InputActionSubAbilitySlot03ActionRef.Object;
+	}
+	static ConstructorHelpers::FObjectFinder<UInputAction> InputActionSubAbilitySlot04ActionRef(TEXT("/Script/EnhancedInput.InputAction'/Game/Character/Input/Actions/IA_SubAbilitySlot04.IA_SubAbilitySlot04'"));
+	if (InputActionSubAbilitySlot04ActionRef.Object)
+	{
+		SubAbilitySlot04Action = InputActionSubAbilitySlot04ActionRef.Object;
+	}
+
 
 	// Default Mesh & Animation Setting
 	static ConstructorHelpers::FObjectFinder<USkeletalMesh> DefaultSkeletonMeshRef(TEXT("/Script/Engine.SkeletalMesh'/Game/Fab/Free_Animated_Low_Poly_Cartoon_Skeleton/free_animated_low_poly_cartoon_skeleton.free_animated_low_poly_cartoon_skeleton'"));
@@ -128,7 +156,7 @@ ADSCharacterPlayer::ADSCharacterPlayer()
 
 	// Player Stats / Vitality / Combat Component / SubAbility Component
 	StatsComponent = CreateDefaultSubobject<UDSPlayerStatsComponent>(TEXT("StatsComponent"));
-	VitalityComponent = CreateDefaultSubobject<UDSPlayerVitalityComponent>(TEXT("VitalityComponent"));
+	PlayerVitalityComponent = CreateDefaultSubobject<UDSPlayerVitalityComponent>(TEXT("PlayerVitalityComponent"));
 	CombatComponent = CreateDefaultSubobject<UDSPlayerCombatComponent>(TEXT("CombatComponent"));
 	SubAbilityComponent = CreateDefaultSubobject<UDSPlayerSubAbilityComponent>(TEXT("SubAbilityComponent"));
 
@@ -164,9 +192,9 @@ void ADSCharacterPlayer::PostInitializeComponents()
 		StatsComponent->InitializeStats();
 	}
 
-	if (VitalityComponent)
+	if (PlayerVitalityComponent)
 	{
-		VitalityComponent->Initialize(StatsComponent);
+		PlayerVitalityComponent->Initialize(StatsComponent);
 	}
 }
 
@@ -175,10 +203,10 @@ void ADSCharacterPlayer::BeginPlay()
 	Super::BeginPlay();
 
 	// 체력 이벤트를 FSM으로 넘기는 배선. 컴포넌트가 FSM을 직접 부르지 않도록 캐릭터가 중재한다.
-	if (VitalityComponent)
+	if (PlayerVitalityComponent)
 	{
-		VitalityComponent->OnStaggered.AddDynamic(this, &ADSCharacterPlayer::HandleStaggered);
-		VitalityComponent->OnDeath.AddDynamic(this, &ADSCharacterPlayer::HandleVitalityDeath);
+		PlayerVitalityComponent->OnStaggered.AddDynamic(this, &ADSCharacterPlayer::HandleStaggered);
+		PlayerVitalityComponent->OnDeath.AddDynamic(this, &ADSCharacterPlayer::HandleVitalityDeath);
 	}
 
 	// 업그레이드로 이동 속도가 바뀌면 다시 적용한다.
@@ -275,6 +303,14 @@ void ADSCharacterPlayer::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 
 	// Interact
 	EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &ADSCharacterPlayer::OnInteractPressed);
+
+	// Sub Ability
+	EnhancedInputComponent->BindAction(SubAttackAction, ETriggerEvent::Started, this, &ADSCharacterPlayer::HandleSubAttackPressed);
+	EnhancedInputComponent->BindAction(SubAttackAction, ETriggerEvent::Completed, this, &ADSCharacterPlayer::HandleSubAttackReleased);
+	EnhancedInputComponent->BindAction(SubAbilitySlot01Action, ETriggerEvent::Started, this, &ADSCharacterPlayer::OnSubAbilitySlot01);
+	EnhancedInputComponent->BindAction(SubAbilitySlot02Action, ETriggerEvent::Started, this, &ADSCharacterPlayer::OnSubAbilitySlot02);
+	EnhancedInputComponent->BindAction(SubAbilitySlot03Action, ETriggerEvent::Started, this, &ADSCharacterPlayer::OnSubAbilitySlot03);
+	EnhancedInputComponent->BindAction(SubAbilitySlot04Action, ETriggerEvent::Started, this, &ADSCharacterPlayer::OnSubAbilitySlot04);
 }
 
 void ADSCharacterPlayer::SetCharacterControl(ECharacterControlType NewCharacterControlType)
@@ -582,7 +618,7 @@ UDSPlayerStatsComponent* ADSCharacterPlayer::GetStatsComponent() const
 
 UDSPlayerVitalityComponent* ADSCharacterPlayer::GetVitalityComponent() const
 {
-	return VitalityComponent;
+	return PlayerVitalityComponent;
 }
 
 UDSPlayerCombatComponent* ADSCharacterPlayer::GetCombatComponent() const
@@ -626,6 +662,51 @@ void ADSCharacterPlayer::OnInteractPressed(const FInputActionValue& Value)
 	{
 		UE_LOG(LogTemp, Log, TEXT("Trying to interact..."));
 		InteractionComponent->TryInteract();
+	}
+}
+
+void ADSCharacterPlayer::HandleSubAttackPressed(const FInputActionValue& Value)
+{
+	if (PlayerFSMComponent)
+	{
+		PlayerFSMComponent->HandleSubAttackPressed();
+	}
+}
+
+void ADSCharacterPlayer::HandleSubAttackReleased(const FInputActionValue& Value)
+{
+	if (PlayerFSMComponent)
+	{
+		PlayerFSMComponent->HandleSubAttackReleased();
+	}
+}
+
+void ADSCharacterPlayer::OnSubAbilitySlot01(const FInputActionValue& Value)
+{
+	SelectSubAbilitySlot(0);
+}
+
+void ADSCharacterPlayer::OnSubAbilitySlot02(const FInputActionValue& Value)
+{
+	SelectSubAbilitySlot(1);
+}
+
+void ADSCharacterPlayer::OnSubAbilitySlot03(const FInputActionValue& Value)
+{
+	SelectSubAbilitySlot(2);
+}
+
+void ADSCharacterPlayer::OnSubAbilitySlot04(const FInputActionValue& Value)
+{
+	SelectSubAbilitySlot(3);
+}
+
+void ADSCharacterPlayer::SelectSubAbilitySlot(int32 SlotIndex)
+{
+	// 충전 중이면 SubAbilityComponent가 취소하고 OnSubAbilityEnded로 Idle 복귀
+	if (SubAbilityComponent)
+	{
+		SubAbilityComponent->SelectSlot(SlotIndex);
 	}
 }
 
@@ -730,15 +811,15 @@ void ADSCharacterPlayer::RotateCharacterToMouseCursor()
 
 void ADSCharacterPlayer::ApplyDamage(const FDSDamageInfo& DamageInfo)
 {
-	if (!VitalityComponent)
+	if (!PlayerVitalityComponent)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("[ADSCharacterPlayer] VitalityComponent is nullptr!"));
 		return;
 	}
 
-	// 경직·사망 전이는 VitalityComponent의 이벤트를 통해 일어난다.
+	// 경직·사망 전이는 PlayerVitalityComponent의 이벤트를 통해 일어난다.
 	// 무적(구르기 등)으로 피해가 무시되었으면 넉백도 적용하지 않는다.
-	if (VitalityComponent->ApplyDamage(DamageInfo) && DamageInfo.HasKnockback())
+	if (PlayerVitalityComponent->ApplyDamage(DamageInfo) && DamageInfo.HasKnockback())
 	{
 		LaunchCharacter(DamageInfo.KnockbackDirection * DamageInfo.KnockbackStrength, true, true);
 	}
@@ -746,17 +827,17 @@ void ADSCharacterPlayer::ApplyDamage(const FDSDamageInfo& DamageInfo)
 
 void ADSCharacterPlayer::DSVital()
 {
-	if (!VitalityComponent || !StatsComponent)
+	if (!PlayerVitalityComponent || !StatsComponent)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[DSVital] Stats/Vitality 컴포넌트가 없습니다."));
+		UE_LOG(LogTemp, Warning, TEXT("[DSVital] Stats/PlayerVitality 컴포넌트가 없습니다."));
 		return;
 	}
 
 	UE_LOG(LogTemp, Warning, TEXT("[DSVital] 체력 %.0f/%.0f, 스테미나 %.2f/%.0f, 무적 %s, 사망 %s"),
-		VitalityComponent->GetCurrentHealth(), VitalityComponent->GetMaxHealth(),
-		VitalityComponent->GetCurrentStamina(), VitalityComponent->GetMaxStamina(),
-		VitalityComponent->IsInvincible() ? TEXT("O") : TEXT("X"),
-		VitalityComponent->IsDead() ? TEXT("O") : TEXT("X"));
+		PlayerVitalityComponent->GetCurrentHealth(), PlayerVitalityComponent->GetMaxHealth(),
+		PlayerVitalityComponent->GetCurrentStamina(), PlayerVitalityComponent->GetMaxStamina(),
+		PlayerVitalityComponent->IsInvincible() ? TEXT("O") : TEXT("X"),
+		PlayerVitalityComponent->IsDead() ? TEXT("O") : TEXT("X"));
 
 	UE_LOG(LogTemp, Warning, TEXT("[DSVital] 공격력 %.2f, 보조 공격력 %.2f, 공격속도 x%.2f, 이동속도 x%.2f(=%.1f), 사거리 x%.2f, 구르기 쿨 %.2f초"),
 		StatsComponent->GetAttackPower(), StatsComponent->GetSubAttackPower(),
@@ -776,12 +857,12 @@ void ADSCharacterPlayer::DSDamage(float Amount)
 
 void ADSCharacterPlayer::DSStamina(float Amount)
 {
-	if (!VitalityComponent)
+	if (!PlayerVitalityComponent)
 	{
 		return;
 	}
 
-	const bool bConsumed = VitalityComponent->ConsumeStamina(Amount);
+	const bool bConsumed = PlayerVitalityComponent->ConsumeStamina(Amount);
 	UE_LOG(LogTemp, Warning, TEXT("[DSStamina] 소모 %.2f -> %s"), Amount, bConsumed ? TEXT("성공") : TEXT("실패(부족)"));
 
 	DSVital();
@@ -916,4 +997,52 @@ void ADSCharacterPlayer::DSWeaponTrace(int32 bEnabled)
 
 	CombatComponent->SetDrawWeaponTrace(bEnabled != 0);
 	UE_LOG(LogTemp, Warning, TEXT("[DSWeaponTrace] 무기 트레이스 드로우 %s"), bEnabled != 0 ? TEXT("ON") : TEXT("OFF"));
+}
+
+void ADSCharacterPlayer::DSSubAbility()
+{
+	if (!SubAbilityComponent || !CombatComponent || !PlayerVitalityComponent)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[DSSubAbility] SubAbilityComponent/CombatComponent/PlayerVitalityComponent가 없습니다."));
+		return;
+	}
+
+	const int32 SlotIndex = SubAbilityComponent->GetSelectedSlotIndex();
+
+	// 현재 상태 로그 출력
+	// 보조 능력에 대한 로그는 아래에 표시하며 필요 시 각 요소를 추가할 수 있도록 한다.
+	UE_LOG(LogTemp, Warning, TEXT(
+		"[DSSubAbility] 선택 슬롯: %d | 충전 중 %s | 충전 완료 %s | 회복 중 %s | 현재 스테미나 %.2f"),
+		SlotIndex,
+		SubAbilityComponent->IsCharging() ? TEXT("True") : TEXT("False"),
+		SubAbilityComponent->IsChargingComplete() ? TEXT("True") : TEXT("False"),
+		SubAbilityComponent->IsRecovering() ? TEXT("True") : TEXT("False"),
+		PlayerVitalityComponent->GetCurrentStamina()
+	);
+
+	const UDSSubAbilityData* SubAbilityData = SubAbilityComponent->GetSelectedSubAbilityData();
+	if (!SubAbilityData)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[DSSubAbility] There is no SubAbility in Slot %d"), SlotIndex);
+		return;
+	}
+
+	// 투사체 로그
+	// 위와 마찬가지로 필요 항목은 추가할 수 있도록 한다.
+	UE_LOG(LogTemp, Warning, TEXT(
+		"[DSSubAbility] 데이터 %s | 배수 x%.2f | 스테미나 비용 %.1f | 투사체 %s (속도 %.0f"),
+		*SubAbilityData->GetName(),
+		SubAbilityData->DamageMultiplier,
+		SubAbilityData->StaminaCost,
+		*GetNameSafe(SubAbilityData->ProjectileClass.Get()),
+		SubAbilityData->ProjectileSpeed
+	);
+
+	// 피해 및 기타 정보 로그
+	UE_LOG(LogTemp, Warning, TEXT(
+		"[DSSubAbility] 최종 피해 %.2f | 충전 %.2f초 | 회복 %.2f초"),
+		CombatComponent->CalculateSubAbilityDamage(SubAbilityData),
+		SubAbilityComponent->GetChargeTime(),
+		SubAbilityComponent->GetRecoveryTime()
+	);
 }
