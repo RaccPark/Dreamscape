@@ -4,6 +4,7 @@
 #include "Components/DSInteractionComponent.h"
 #include "Interface/DSInteractableInterface.h"
 #include "Character/DSCharacterPlayer.h"
+#include "Engine/OverlapResult.h"
 
 // Sets default values for this component's properties
 UDSInteractionComponent::UDSInteractionComponent()
