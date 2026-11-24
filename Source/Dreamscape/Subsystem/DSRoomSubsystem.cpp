@@ -5,11 +5,13 @@
 #include "Engine/LevelStreaming.h"
 #include "Engine/LevelStreamingDynamic.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
 #include "TimerManager.h"
 
 #include "Level/DSRoomBoundary.h"
+#include "Level/DSRoomVolume.h"
 
 UDSRoomSubsystem::UDSRoomSubsystem()
 {
@@ -145,6 +147,21 @@ void UDSRoomSubsystem::EndBoundaryTransition(ADSRoomBoundary* Boundary, bool bEx
 		PendingTo->OnLevelShown.AddUniqueDynamic(this, &UDSRoomSubsystem::HandleTargetRoomShown);
 	}
 	*/
+}
+
+ULevelStreaming* UDSRoomSubsystem::FindRoomAt(const FVector& Location) const
+{
+	for (TActorIterator<ADSRoomVolume> It(GetWorld()); It; ++It)
+	{
+		if (It->ContainsPoint(Location))
+		{
+			// UE_LOG(LogTemp, Log, TEXT("[UDSRoomSubsystem] FindRoomAt(): %s"), It->GetRoom().GetAssetName());
+			return FindRoomLevel(It->GetRoom());
+		}
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("[UDSRoomSubsystem] Failed FindRoomAt(): There is no level in the position."))
+	return nullptr;
 }
 
 bool UDSRoomSubsystem::DoesSupportWorldType(EWorldType::Type WorldType) const

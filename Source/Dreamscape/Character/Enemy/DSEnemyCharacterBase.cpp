@@ -9,19 +9,26 @@
 
 #include "Components/DSCharacterStatsComponent.h"
 #include "Components/DSVitalityComponent.h"
+#include "Subsystem/DSRoomSubsystem.h"
+
+#include "AIController.h"
+#include "BrainComponent.h"
 
 // Sets default values
 ADSEnemyCharacterBase::ADSEnemyCharacterBase()
 {
- 	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
+	// Set this character to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
-	// 체력은 컴포넌트가 소유한다. 최대 체력은 StatsComponent의 BaseMaxHealth(기본 3).
+	// 체력은 컴포넌트가 소유
+	// 최대 체력은 StatsComponent의 BaseMaxHealth(기본 3).
 	StatsComponent = CreateDefaultSubobject<UDSCharacterStatsComponent>(TEXT("StatsComponent"));
 	VitalityComponent = CreateDefaultSubobject<UDSVitalityComponent>(TEXT("VitalityComponent"));
 
 	ChaseStartRange = 300.0f;
 	AttackStartRange = 50.0f;
+
+	bDormant = false;
 }
 
 void ADSEnemyCharacterBase::PostInitializeComponents()
@@ -53,6 +60,34 @@ void ADSEnemyCharacterBase::BeginPlay()
 		VitalityComponent->OnDamaged.AddDynamic(this, &ADSEnemyCharacterBase::HandleDamaged);
 		VitalityComponent->OnDeath.AddDynamic(this, &ADSEnemyCharacterBase::HandleVitalityDeath);
 	}
+
+	// 방 전환 구독 및 시작 시점 판정
+	// 시작 시 보이지 않는 방에 있으면 바닥이 로드가 안되어있으므로 첫 틱 전 휴면시키기
+	UDSRoomSubsystem* RoomSubsystem = GetWorld()->GetSubsystem<UDSRoomSubsystem>();
+	if (RoomSubsystem)
+	{
+		if (!RoomChangedHandle.IsValid())
+		{
+			RoomChangedHandle = RoomSubsystem->OnRoomChanged.AddUObject(this, &ADSEnemyCharacterBase::HandleRoomChanged);
+		}
+		UpdateDormancyForRoom(RoomSubsystem->GetCurrentRoom());
+	}
+}
+
+void ADSEnemyCharacterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	UWorld* World = GetWorld();
+	if (World)
+	{
+		UDSRoomSubsystem* RoomSubsystem = World->GetSubsystem<UDSRoomSubsystem>();
+		if (RoomSubsystem)
+		{
+			RoomSubsystem->OnRoomChanged.Remove(RoomChangedHandle);
+		}
+	}
+	RoomChangedHandle.Reset();
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void ADSEnemyCharacterBase::ApplyDamage(const FDSDamageInfo& DamageInfo)
@@ -72,6 +107,101 @@ void ADSEnemyCharacterBase::ApplyDamage(const FDSDamageInfo& DamageInfo)
 	}
 }
 
+void ADSEnemyCharacterBase::SetDormant(bool bNewDormant)
+{
+	if (bDormant == bNewDormant)
+	{
+		return;
+	}
+	bDormant = bNewDormant;
+
+	// 
+	TArray<AActor*> AttachedActors;
+	GetAttachedActors(AttachedActors);
+
+	SetActorHiddenInGame(bDormant);
+	for (AActor* Attached : AttachedActors)
+	{
+		if (Attached)
+		{
+			Attached->SetActorHiddenInGame(bDormant);
+		}
+	}
+
+	// 애니메이션 정지
+	GetMesh()->SetComponentTickEnabled(!bDormant);
+
+	if (VitalityComponent && VitalityComponent->IsDead())
+	{
+		// 죽은 적은 이미 이동, AI, 틱이 꺼져있음
+		// 다시 깨울 때 되살리지 않도록 여기서 종료
+		// 레그돌이 바닥이 없는 방에서 떨어지지 않도록 방지
+		USkeletalMeshComponent* MeshComponent = GetMesh();
+		if (bDormant)
+		{
+
+			MeshComponent->SetAllPhysicsLinearVelocity(FVector::ZeroVector);
+			MeshComponent->SetAllPhysicsAngularVelocityInRadians(FVector::ZeroVector);
+			MeshComponent->SetEnableGravity(false);
+			MeshComponent->PutAllRigidBodiesToSleep();
+		}
+		else
+		{
+			MeshComponent->SetEnableGravity(true);
+			MeshComponent->WakeAllRigidBodies();
+		}
+		return;
+	}
+
+	// 콜리전 조정으로 숨긴 적에게 막히거나 맞지 않게
+	SetActorEnableCollision(!bDormant);
+	for (AActor* Attached : AttachedActors)
+	{
+		if (Attached)
+		{
+			Attached->SetActorEnableCollision(!bDormant);
+		}
+	}
+
+	// 이동
+	UCharacterMovementComponent* MovementComponent = GetCharacterMovement();
+	if (bDormant)
+	{
+		MovementComponent->StopMovementImmediately();
+		MovementComponent->DisableMovement();
+	}
+	else
+	{
+		MovementComponent->SetDefaultMovementMode();
+	}
+	MovementComponent->SetComponentTickEnabled(!bDormant);
+
+	// AI(BT)
+	AAIController* AIController = Cast<AAIController>(GetController());
+	if (AIController)
+	{
+		if (bDormant)
+		{
+			AIController->StopMovement();
+		}
+		UBrainComponent* BrainComponent = AIController->GetBrainComponent();
+		if (BrainComponent)
+		{
+			if (bDormant)
+			{
+				BrainComponent->PauseLogic(TEXT("RoomDormant"));
+			}
+			else
+			{
+				BrainComponent->ResumeLogic(TEXT("RoomDormant"));
+			}
+		}
+		AIController->SetActorTickEnabled(!bDormant);
+	}
+
+	SetActorTickEnabled(!bDormant);
+}
+
 void ADSEnemyCharacterBase::HandleDamaged(const FDSDamageInfo& DamageInfo)
 {
 	OnDamaged(DamageInfo);
@@ -84,7 +214,32 @@ void ADSEnemyCharacterBase::HandleVitalityDeath()
 
 void ADSEnemyCharacterBase::OnDamaged(const FDSDamageInfo& DamageInfo)
 {
-	// 베이스는 아무것도 하지 않는다. 파생이 히트 리액션을 정한다.
+	// 베이스는 아무것도 하지 않움
+	// 파생이 히트 리액션을 정함
+}
+
+void ADSEnemyCharacterBase::HandleRoomChanged(ULevelStreaming* OldRoom, ULevelStreaming* NewRoom)
+{
+	UpdateDormancyForRoom(NewRoom);
+}
+
+void ADSEnemyCharacterBase::UpdateDormancyForRoom(ULevelStreaming* VisibleRoom)
+{
+	UDSRoomSubsystem* RoomSubsystem = GetWorld()->GetSubsystem<UDSRoomSubsystem>();
+	if (!RoomSubsystem)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ADSEnemyCharacterBase] UpdateDormancyForRoom: There is no RoomSubsystem!"));
+		return;
+	}
+
+	// 방 볼륨 밖 = 방 시스템 대상이 아님
+	ULevelStreaming* MyRoom = RoomSubsystem->FindRoomAt(GetActorLocation());
+	if (!MyRoom)
+	{
+		return;
+	}
+
+	SetDormant(MyRoom != VisibleRoom);
 }
 
 void ADSEnemyCharacterBase::Attack()

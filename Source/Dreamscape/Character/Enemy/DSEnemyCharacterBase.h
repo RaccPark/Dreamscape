@@ -27,11 +27,15 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
-	// 스탯 컴포넌트. 최대 체력의 소유자다.
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	// 스탯 컴포넌트
+	// 최대 체력의 소유자
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stats")
 	TObjectPtr<class UDSCharacterStatsComponent> StatsComponent;
 
-	// 현재 체력과 피격 상태. 플레이어와 공유하는 컴포넌트다.
+	// 현재 체력과 피격 상태
+	// 플레이어와 공유하는 컴포넌트
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stats")
 	TObjectPtr<class UDSVitalityComponent> VitalityComponent;
 
@@ -65,29 +69,40 @@ protected:
 	virtual void OnDeath();
 	virtual void DoRagdoll();
 
-	// VitalityComponent의 이벤트를 받는 중계 지점.
-	// 컴포넌트가 상태 머신·블랙보드를 직접 건드리지 않도록 캐릭터가 중재한다.
+	// VitalityComponent의 이벤트를 받는 중계 지점
+	// 컴포넌트가 상태 머신,블랙보드를 직접 건드리지 않도록 캐릭터가 중재
 	UFUNCTION()
 	void HandleDamaged(const FDSDamageInfo& DamageInfo);
 
 	UFUNCTION()
 	void HandleVitalityDeath();
 
-	// 히트 리액션. 파생이 정한다
+	// 히트 리액션. 파생이 정함
 	// 일반 적은 경직, 몽타주, 보스는 기획서상 경직하지 않으므로 비워 둔다.
-	// 피해 종류를 통하여 특정 공격(폭발)의 경우 경직, 그 외의 보조 공격은 경직 없음 규칙을 만들 수 있다.
+	// 피해 종류를 통하여 특정 공격(폭발)의 경우 경직, 그 외의 보조 공격은 경직 없음 규칙을 만들 수 있음
 	virtual void OnDamaged(const FDSDamageInfo& DamageInfo);
+
+	// DSRoomSubsystem의 OnRoomChanged 수신
+	void HandleRoomChanged(class ULevelStreaming* OldRoom, class ULevelStreaming* NewRoom);
+
+	void UpdateDormancyForRoom(class ULevelStreaming* VisibleRoom);
+
+	bool bDormant;
+	FDelegateHandle RoomChangedHandle;
 
 	FTimerHandle HitTimerHandle;
 
 	void OnStateChanged(EDSEnemyState NewState);
 
 public:
-	// IDSDamageableInterface — 파생이 아니라 여기서 한 번만 구현한다.
+	// IDSDamageableInterface
 	virtual void ApplyDamage(const FDSDamageInfo& DamageInfo) override;
 
 	class UDSCharacterStatsComponent* GetStatsComponent() const { return StatsComponent; }
 	class UDSVitalityComponent* GetVitalityComponent() const { return VitalityComponent; }
+
+	void SetDormant(bool bNewDormant);
+	bool IsDormant() const { return bDormant; }
 
 public:
 	// Called every frame

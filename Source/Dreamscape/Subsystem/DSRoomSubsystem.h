@@ -48,6 +48,8 @@ public:
 	ULevelStreaming* GetCurrentRoom() const { return CurrentRoom; }
 	bool IsTransitioning() const { return TransitionPhase != EDSRoomTransitionPhase::Idle; }
 
+	ULevelStreaming* FindRoomAt(const FVector& Location) const;
+
 	FOnRoomChanged OnRoomChanged;
 
 protected:
