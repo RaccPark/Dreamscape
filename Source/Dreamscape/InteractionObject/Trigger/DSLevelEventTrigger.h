@@ -20,7 +20,7 @@ protected:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, Category = "Event")
-	TArray<AActor*> Targets;
+	TArray<TSoftObjectPtr<AActor>> Targets;
 
 private:
 	UFUNCTION()

@@ -25,7 +25,7 @@ void ADSLevelEventTrigger::BeginPlay()
 		return;
 	}
 
-	GameState->OnAllCrystalsDestroyedDelegate.AddDynamic(this, &ADSLevelEventTrigger::HandleAllCrystalsDestroyed);
+	GameState->OnAllCrystalsDestroyedDelegate.AddUniqueDynamic(this, &ADSLevelEventTrigger::HandleAllCrystalsDestroyed);
 }
 
 void ADSLevelEventTrigger::HandleAllCrystalsDestroyed()
@@ -37,10 +37,15 @@ void ADSLevelEventTrigger::HandleAllCrystalsDestroyed()
 
 void ADSLevelEventTrigger::ActivateTargets()
 {
-	for (AActor* Target : Targets)
+	for (const TSoftObjectPtr<AActor>& TargetPtr : Targets)
 	{
+		// Get()은 로드를 일으키지 않음
+		// 룸 서브레벨은 메인 레벨 진입 시 전부 로드
+		// 숨길 때도 월드에서 빠질 뿐 언로드되지 않으므로, 숨긴 방의 액터도 여기서 유효
+		AActor* Target = TargetPtr.Get();
 		if (!Target)
 		{
+			UE_LOG(LogTemp, Warning, TEXT("[ADSLevelEventTrigger] Target not loaded: %s"), *TargetPtr.ToString());
 			continue;
 		}
 

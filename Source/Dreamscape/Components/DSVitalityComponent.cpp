@@ -25,7 +25,7 @@ void UDSVitalityComponent::Initialize(UDSCharacterStatsComponent* InStatsCompone
 	}
 
 	StatsComponent = InStatsComponent;
-	StatsComponent->OnStatsChanged.AddDynamic(this, &UDSVitalityComponent::RefreshMaxValues);
+	StatsComponent->OnStatsChanged.AddUniqueDynamic(this, &UDSVitalityComponent::RefreshMaxValues);
 
 	CachedMaxHealth = static_cast<float>(StatsComponent->GetMaxHealth());
 	CurrentHealth = CachedMaxHealth;

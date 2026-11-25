@@ -18,16 +18,14 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnVitalityStaggered);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnVitalityDeath);
 
 /**
- * 플레이어와 적이 공유하는 체력·피격 컴포넌트.
+ * 플레이어와 적이 공유하는 체력, 피격 컴포넌트
  *
- * 수치와 이벤트만 담당한다. 상태 전이는 하지 않는다 —
+ * 수치와 이벤트만 담당한다. 상태 전이는 하지 않는다
  * 소유 캐릭터가 이 컴포넌트의 이벤트를 받아 자기 상태 머신에 넘기는 방식으로 유지한다.
  *
  * 최대 체력은 UDSCharacterStatsComponent가 소유하며 여기서는 캐시만 한다.
  *
- * 무적은 이 컴포넌트가 스스로 켜지 않는다. 상태 클래스가 SetInvincible()로 켜고 끈다 —
- * 그래서 "플레이어는 구르기·경직 중 무적, 적은 경직 중에도 피해를 받는다"는
- * 기획서의 상반된 규칙이 컴포넌트를 가르지 않고도 갈린다.
+ * 무적은 이 컴포넌트가 스스로 켜지 않는다. 상태 클래스가 SetInvincible()로 켜고 끔
  */
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class DREAMSCAPE_API UDSVitalityComponent : public UActorComponent

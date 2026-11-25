@@ -31,7 +31,7 @@ void ADSCameraDirector::ReturnToPlayer()
 	}
 
 	ADSPlayerController* DSPlayerController = Cast<ADSPlayerController>(PlayerController);
-	if (!PlayerController)
+	if (!DSPlayerController)
 	{
 		return;
 	}

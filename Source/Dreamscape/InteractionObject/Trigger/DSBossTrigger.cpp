@@ -14,7 +14,7 @@ void ADSBossTrigger::BeginPlay()
 {
 	Super::BeginPlay();
 
-	OnTriggerActivatedDelegate.AddDynamic(this, &ADSBossTrigger::HandleTriggered);
+	OnTriggerActivatedDelegate.AddUniqueDynamic(this, &ADSBossTrigger::HandleTriggered);
 }
 
 void ADSBossTrigger::HandleTriggered(AActor* TriggeringActor)

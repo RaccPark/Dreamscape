@@ -17,6 +17,7 @@ ADSDoor::ADSDoor()
 
 	bIsOpen = false;
 	bIsMoving = false;
+	bInitializedOnce = false;
 }
 
 // Called when the game starts or when spawned
@@ -24,6 +25,12 @@ void ADSDoor::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	if (bInitializedOnce)
+	{
+		return;
+	}
+	bInitializedOnce = true;
+
 	if (DoorCurve)
 	{
 		FOnTimelineFloat UpdateFunction;
@@ -39,10 +46,12 @@ void ADSDoor::BeginPlay()
 
 	ClosedRotation = DoorMesh->GetRelativeRotation();
 
+	/*
 	if (bIsOpen)
 	{
 		DoorMesh->SetRelativeRotation(OpenRotation);
 	}
+	*/
 }
 
 void ADSDoor::UpdateDoorRotation(float Alpha)
