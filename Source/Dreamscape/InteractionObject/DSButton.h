@@ -33,7 +33,7 @@ protected:
 	TObjectPtr<class UDSInteractoinWidget> InteractionWidget;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
-	TArray<AActor*> LinkedActors;
+	TArray<TSoftObjectPtr<AActor>> LinkedActors;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Interaction")
 	uint8 bIsActiveOnlyOnce : 1;
