@@ -19,6 +19,7 @@ public class Dreamscape : ModuleRules
 			"UMG",
 			"Niagara",
 			"GameplayTags",
+            "NavigationSystem",
         });
 
         PrivateDependencyModuleNames.AddRange(new string[] {  });

@@ -14,6 +14,11 @@
 #include "AIController.h"
 #include "BrainComponent.h"
 
+#include "NavigationSystem.h"
+#include "NavigationPath.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "Controller/DSEnemyAIController.h"
+
 // Sets default values
 ADSEnemyCharacterBase::ADSEnemyCharacterBase()
 {
@@ -29,6 +34,10 @@ ADSEnemyCharacterBase::ADSEnemyCharacterBase()
 	AttackStartRange = 50.0f;
 
 	bDormant = false;
+
+	bCanChaseAcrossRooms = true;
+	MaxRoomChasePathLength = 2000.f;
+	MaxRoomChaseTime = 5.f;
 }
 
 void ADSEnemyCharacterBase::PostInitializeComponents()
@@ -220,6 +229,15 @@ void ADSEnemyCharacterBase::OnDamaged(const FDSDamageInfo& DamageInfo)
 
 void ADSEnemyCharacterBase::HandleRoomChanged(ULevelStreaming* OldRoom, ULevelStreaming* NewRoom)
 {
+	// 방이 바뀌면 진행 중이던 추격은 끝내고 새로 판단
+	// 도착 전에 플레이어가 되돌아가거나 다른 방으로 간 경우
+	StopRoomChase();
+
+	if (TryStartRoomChase(OldRoom, NewRoom))
+	{
+		return;
+	}
+
 	UpdateDormancyForRoom(NewRoom);
 }
 
@@ -268,6 +286,131 @@ void ADSEnemyCharacterBase::DoRagdoll()
 	GetMesh()->SetSimulatePhysics(true);
 }
 
+bool ADSEnemyCharacterBase::TryStartRoomChase(ULevelStreaming* OldRoom, ULevelStreaming* NewRoom)
+{
+	// 보이던 방에서 살아서 깨어 있던 적만
+	if (!bCanChaseAcrossRooms || bDormant || (VitalityComponent && VitalityComponent->IsDead()))
+	{
+		return false;
+	}
+
+	// 플레이어를 쫓던 중이었는지
+	AAIController* AIController = Cast<AAIController>(GetController());
+	UBlackboardComponent* BlackboardComponent = AIController ? AIController->GetBlackboardComponent() : nullptr;
+	if (!BlackboardComponent || !BlackboardComponent->GetValueAsObject(BBKeys::TargetActor))
+	{
+		return false;
+	}
+
+	UDSRoomSubsystem* RoomSubsystem = GetWorld()->GetSubsystem<UDSRoomSubsystem>();
+	if (!RoomSubsystem || RoomSubsystem->FindRoomAt(GetActorLocation()) != OldRoom)
+	{
+		return false;
+	}
+
+	FVector EntryPoint;
+	if (!RoomSubsystem->FindEntryPointInto(NewRoom, EntryPoint))
+	{
+		return false;
+	}
+
+	// 경계 지점은 바닥보다 높을 수 있으니 내비메시로 내려서 찍음
+	UNavigationSystemV1* NavSystem = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+	FNavLocation NavEntry;
+	if (!NavSystem || !NavSystem->ProjectPointToNavigation(EntryPoint, NavEntry, FVector(100.f, 100.f, 500.f)))
+	{
+		return false;
+	}
+
+	// 지금은 두 방이 다 보이는 순간이라 경로를 구할 수 있다
+	// 이전 방은 브로드캐스트 뒤에 숨음
+	UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(this, GetActorLocation(), NavEntry.Location, this);
+	if (!Path || !Path->IsValid() || Path->IsPartial() || Path->PathPoints.Num() < 2 || Path->GetPathLength() > MaxRoomChasePathLength)
+	{
+		return false;
+	}
+
+	RoomChasePath = Path->PathPoints;
+	RoomChasePointIndex = 1;
+	RoomChaseHeightOffset = GetActorLocation().Z - RoomChasePath[0].Z;	// 캡슐 중심과 내비 높이 차이 유지
+	RoomChaseElapsed = 0.f;
+
+	// 숨김, 콜리전, 이동, AI는 휴면과 같고 액터 틱만 살린다
+	SetDormant(true);
+	bRoomChasing = true;
+	SetActorTickEnabled(true);
+
+	UE_LOG(LogTemp, Log, TEXT("[ADSEnemyCharacterBase] %s 방 넘어 추격 시작 (경로 %.0f)"), *GetName(), Path->GetPathLength());
+	return true;
+}
+
+void ADSEnemyCharacterBase::UpdateRoomChase(float DeltaTime)
+{
+	RoomChaseElapsed += DeltaTime;
+	if (RoomChaseElapsed > MaxRoomChaseTime)
+	{
+		// 너무 오래 걸림 -> 이 자리에서 휴면
+		StopRoomChase();
+		return;
+	}
+
+	// 숨긴 방은 바닥과 내비가 없을 수 있어 엔진 이동 대신 경로를 직접 따라감
+	float Remaining = GetCharacterMovement()->MaxWalkSpeed * DeltaTime;
+	const FVector Start = GetActorLocation();
+	FVector Location = Start;
+	while (Remaining > 0.f && RoomChasePointIndex < RoomChasePath.Num())
+	{
+		const FVector Target = RoomChasePath[RoomChasePointIndex] + FVector(0.f, 0.f, RoomChaseHeightOffset);
+		const FVector ToTarget = Target - Location;
+		const float Distance = ToTarget.Size();
+		if (Distance <= Remaining)
+		{
+			Location = Target;
+			Remaining -= Distance;
+			++RoomChasePointIndex;
+		}
+		else
+		{
+			Location += ToTarget / Distance * Remaining;
+			Remaining = 0.f;
+		}
+	}
+
+	// 나타났을 때 진행 방향을 보고 있도록
+	const FVector Move = Location - Start;
+	if (!Move.IsNearlyZero())
+	{
+		SetActorRotation(FRotator(0.f, Move.Rotation().Yaw, 0.f));
+	}
+	SetActorLocation(Location);
+
+	// 현재 방에 들어섰거나 경로 끝에 도착하면 깨움
+	// 방 볼륨 사이에 틈이 있어도 경로 끝에서는 깨어나도록
+	UDSRoomSubsystem* RoomSubsystem = GetWorld()->GetSubsystem<UDSRoomSubsystem>();
+	const bool bArrived = RoomChasePointIndex >= RoomChasePath.Num();
+	if (bArrived || (RoomSubsystem && RoomSubsystem->FindRoomAt(Location) == RoomSubsystem->GetCurrentRoom()))
+	{
+		StopRoomChase();
+		SetDormant(false);
+	}
+}
+
+void ADSEnemyCharacterBase::StopRoomChase()
+{
+	if (!bRoomChasing)
+	{
+		return;
+	}
+	bRoomChasing = false;
+	RoomChasePath.Reset();
+
+	// 휴면 그대로면 틱도 다시 끈다
+	if (bDormant)
+	{
+		SetActorTickEnabled(false);
+	}
+}
+
 void ADSEnemyCharacterBase::OnStateChanged(EDSEnemyState NewState)
 {
 	switch (NewState)
@@ -298,6 +441,11 @@ void ADSEnemyCharacterBase::OnAttackMontageEnded(UAnimMontage* Montage, bool bIn
 void ADSEnemyCharacterBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+
+	if (bRoomChasing)
+	{
+		UpdateRoomChase(DeltaTime);
+	}
 
 }
 

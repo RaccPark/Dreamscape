@@ -164,6 +164,27 @@ ULevelStreaming* UDSRoomSubsystem::FindRoomAt(const FVector& Location) const
 	return nullptr;
 }
 
+bool UDSRoomSubsystem::FindEntryPointInto(ULevelStreaming* Room, FVector& OutPoint) const
+{
+	const ADSRoomBoundary* Boundary = PendingBoundary.Get();
+	if (!Boundary || !Room)
+	{
+		return false;
+	}
+
+	for (const bool bSideA : {true, false})
+	{
+		const FVector Point = Boundary->GetSidePoint(bSideA);
+		if (FindRoomAt(Point) == Room)
+		{
+			OutPoint = Point;
+			return true;
+		}
+	}
+
+	return false;
+}
+
 bool UDSRoomSubsystem::DoesSupportWorldType(EWorldType::Type WorldType) const
 {
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;

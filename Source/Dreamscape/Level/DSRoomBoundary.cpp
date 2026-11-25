@@ -79,6 +79,12 @@ void ADSRoomBoundary::Tick(float DeltaTime)
 
 }
 
+FVector ADSRoomBoundary::GetSidePoint(bool bSideA) const
+{
+	const float Depth = TriggerBox->GetScaledBoxExtent().X + 50.f;	// 50.0f: 여유 공간
+	return GetActorLocation() + GetActorForwardVector() * (bSideA ? -Depth : Depth);
+}
+
 ADSCharacterPlayer* ADSRoomBoundary::GetPlayerFromOverlap(AActor* OtherActor, UPrimitiveComponent* OtherComp) const
 {
 	ADSCharacterPlayer* Player = Cast<ADSCharacterPlayer>(OtherActor);

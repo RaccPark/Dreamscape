@@ -29,6 +29,10 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
+	// 경계 박스 바로 바깥 지점
+	// 방을 넘어 추격하는 적의 목표점으로 사용
+	FVector GetSidePoint(bool bSideA) const;
+
 private:
 	// 오버랩 대상이 플레이어 캡슐이면 그 플레이어를 리턴
 	class ADSCharacterPlayer* GetPlayerFromOverlap(AActor* OtherActor, UPrimitiveComponent* OtherComp) const;

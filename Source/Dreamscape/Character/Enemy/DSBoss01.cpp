@@ -17,6 +17,8 @@ ADSBoss01::ADSBoss01()
 {
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
+
+	bCanChaseAcrossRooms = false;
 }
 
 void ADSBoss01::BeginPlay()

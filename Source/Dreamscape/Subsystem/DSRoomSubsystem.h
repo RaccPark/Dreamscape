@@ -50,6 +50,10 @@ public:
 
 	ULevelStreaming* FindRoomAt(const FVector& Location) const;
 
+	// 지금 트랜지션 중인 경계에서 방 쪽 바로 바깥 지점
+	// OnRoomChanged 브로드캐스트 동안에만 유효
+	bool FindEntryPointInto(ULevelStreaming* Room, FVector& OutPoint) const;
+
 	FOnRoomChanged OnRoomChanged;
 
 protected:
@@ -62,9 +66,11 @@ private:
 	void HandleTargetRoomShown();
 
 	// legacy
-	// void CompleteTransition();
+	/*
+	void CompleteTransition();
 	// 다음 방 요청
-	// void RequestShowTarget();
+	void RequestShowTarget();
+	*/
 
 	void ResetTransition();
 

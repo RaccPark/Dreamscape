@@ -90,6 +90,28 @@ protected:
 	bool bDormant;
 	FDelegateHandle RoomChangedHandle;
 
+	// 방 전환 시에도 방을 넘어 추격
+	// 플레이어를 쫓던 중 방이 바뀌면 숨겨진 채로 입구까지 걸어가 현재 방에서 나타나도록
+	UPROPERTY(EditAnywhere, Category = "Room|Chase")
+	bool bCanChaseAcrossRooms;
+
+	UPROPERTY(EditAnywhere, Category = "Room|Chase", meta = (ClampMin = "0.0"))
+	float MaxRoomChasePathLength;
+
+	UPROPERTY(EditAnywhere, Category = "Room|Chase", meta = (ClampMin = "0.0"))
+	float MaxRoomChaseTime;
+
+	// 추적 관련
+	bool TryStartRoomChase(class ULevelStreaming* OldRoom, class ULevelStreaming* NewRoom);
+	void UpdateRoomChase(float DeltaTime);
+	void StopRoomChase();
+
+	bool bRoomChasing = false;
+	TArray<FVector> RoomChasePath;
+	int32 RoomChasePointIndex = 0;
+	float RoomChaseHeightOffset = 0.f;
+	float RoomChaseElapsed = 0.f;
+
 	FTimerHandle HitTimerHandle;
 
 	void OnStateChanged(EDSEnemyState NewState);
