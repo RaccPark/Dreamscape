@@ -6,6 +6,7 @@
 #include "Camera/CameraComponent.h"
 
 #include "GameMode/DSPlayerController.h"
+#include "GameMode/DSGameModeBase.h"
 
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/DefaultPawn.h"
@@ -723,6 +724,15 @@ void ADSCharacterPlayer::SwordAttack(const FInputActionValue& Value)
 void ADSCharacterPlayer::OnDeath()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Player has died!"));
+
+	if (ADSGameModeBase* GameMode = GetWorld()->GetAuthGameMode<ADSGameModeBase>())
+	{
+		GameMode->HandlePlayerDeath(this);
+	}
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ADSCharacterPlayer] GameMode가 ADSGameModeBase가 아니라 리스폰하지 않습니다"));
+	}
 }
 
 void ADSCharacterPlayer::HandleStaggered()
@@ -1045,4 +1055,28 @@ void ADSCharacterPlayer::DSSubAbility()
 		SubAbilityComponent->GetChargeTime(),
 		SubAbilityComponent->GetRecoveryTime()
 	);
+}
+
+void ADSCharacterPlayer::Respawn(const FVector& Location, const FRotator& Rotation)
+{
+	// 체크포인트 스케일이 섞이지 않도록 위치와 Yaw만 사용
+	SetActorLocationAndRotation(Location, FRotator(0.f, Rotation.Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+
+	if (UCharacterMovementComponent* Movement = GetCharacterMovement())
+	{
+		Movement->StopMovementImmediately();
+		Movement->SetMovementMode(MOVE_Walking);
+	}
+
+	// 체력, 스테미나를 가득 채우고 사망, 무적 해제
+	if (PlayerVitalityComponent && StatsComponent)
+	{
+		PlayerVitalityComponent->Initialize(StatsComponent);
+	}
+
+	// 스택을 비우고 Idle로
+	if (PlayerFSMComponent)
+	{
+		PlayerFSMComponent->ChangeState(EPlayerStateType::EPS_Idle);
+	}
 }

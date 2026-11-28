@@ -47,6 +47,9 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+
 	UPROPERTY(EditAnywhere, Category = "Boss|Action")
 	TArray<FBossAction> Actions;
 

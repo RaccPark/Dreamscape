@@ -31,6 +31,9 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
+	// 한 번 발동한 트리거를 다시 발동 가능하게
+	void ResetTrigger();
+
 	FOnTriggerActivated OnTriggerActivatedDelegate;
 
 protected:

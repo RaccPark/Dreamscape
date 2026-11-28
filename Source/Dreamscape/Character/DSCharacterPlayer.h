@@ -363,4 +363,11 @@ public:
 	// 보조 능력 선택 슬롯, 데이터 수치, 최종 피해, 충전/회복 상태 로그 출력
 	UFUNCTION(Exec)
 	void DSSubAbility();
+
+// ===
+// 리스폰 관련
+// ===
+public:
+	// 게임 모드가 리스폰 시 호출
+	void Respawn(const FVector& Location, const FRotator& Rotation);
 };

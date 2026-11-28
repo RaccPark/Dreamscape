@@ -38,6 +38,8 @@ ADSEnemyCharacterBase::ADSEnemyCharacterBase()
 	bCanChaseAcrossRooms = true;
 	MaxRoomChasePathLength = 2000.f;
 	MaxRoomChaseTime = 5.f;
+
+	bResetOnPlayerRespawn = true;
 }
 
 void ADSEnemyCharacterBase::PostInitializeComponents()
@@ -63,6 +65,17 @@ void ADSEnemyCharacterBase::BeginPlay()
 	Super::BeginPlay();
 
 	EnemyAnimInstance = Cast<UDSEnemyAnimInstance>(GetMesh()->GetAnimInstance());
+
+	// 리스폰 리셋용 처음 상태
+	// 다시 불려도 덮어쓰지 않음 (서브레벨의 BeginPlay 재호출 대비)
+	if (!bInitialStateCaptured)
+	{
+		bInitialStateCaptured = true;
+		InitialTransform = GetActorTransform();
+		InitialMeshRelativeTransform = GetMesh()->GetRelativeTransform();
+		InitialMeshCollisionProfile = GetMesh()->GetCollisionProfileName();
+		InitialCapsuleCollision = GetCapsuleComponent()->GetCollisionEnabled();
+	}
 
 	if (VitalityComponent)
 	{
@@ -434,6 +447,91 @@ void ADSEnemyCharacterBase::OnAttackMontageEnded(UAnimMontage* Montage, bool bIn
 	if (OnAttackEnded.IsBound())
 	{
 		OnAttackEnded.Broadcast();
+	}
+}
+
+void ADSEnemyCharacterBase::ResetForRespawn()
+{
+	// 리스폰 세팅
+	// 순서대로 적을 것 -> 번호 표기해서 나중에 문제생기면 보기 편하게 ㅇㅇㅇㅇㅇㅇ
+	// 1. 방 추격 중지 및 휴면 해제
+	// 2. 레그돌 해제 및 메시를 캡슐에 다시 부착
+	// 3. 처음 위치로 이동, 콜리전과 이동을 복구
+	// 4. 체력 복구
+	// 5. 애니메이션과 타이머 정리
+	// 6. AI 재시작
+	// 7. 지금 보이는 방에 따라 휴면 판정 다시
+
+
+	if (!bResetOnPlayerRespawn || !bInitialStateCaptured)
+	{
+		return;
+	}
+
+	// 1
+	// 살아 있는 적: 콜리전, 이동, BT, 틱 복구 / 죽은 적: 표시, 레그돌 중력 복구만 하고 반환
+	StopRoomChase();
+	SetDormant(false);
+
+	// 2
+	// 시뮬레이션이 켜질 때 엔진이 메시를 캡슐에서 떼어 냈으므로 다시 붙임
+	USkeletalMeshComponent* MeshComponent = GetMesh();
+	MeshComponent->SetSimulatePhysics(false);
+	MeshComponent->SetEnableGravity(true);
+	MeshComponent->SetCollisionProfileName(InitialMeshCollisionProfile);
+	MeshComponent->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	MeshComponent->SetRelativeTransform(InitialMeshRelativeTransform);
+
+	// 3
+	SetActorLocationAndRotation(InitialTransform.GetLocation(), InitialTransform.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+	GetCapsuleComponent()->SetCollisionEnabled(InitialCapsuleCollision);
+
+	UCharacterMovementComponent* MovementComponent = GetCharacterMovement();
+	MovementComponent->StopMovementImmediately();
+	MovementComponent->SetDefaultMovementMode();
+	MovementComponent->SetComponentTickEnabled(true);
+
+	// 4
+	if (VitalityComponent)
+	{
+		VitalityComponent->Initialize(StatsComponent);
+	}
+
+	// 5
+	if (EnemyAnimInstance)
+	{
+		EnemyAnimInstance->bIsDead = false;
+	}
+	StopAnimMontage();
+	GetWorldTimerManager().ClearTimer(HitTimerHandle);
+	SetState(EDSEnemyState::ES_Idle);
+	SetActorTickEnabled(true);
+
+	// 6
+	if (AAIController* AIController = Cast<AAIController>(GetController()))
+	{
+		AIController->StopMovement();
+		AIController->SetControlRotation(InitialTransform.Rotator());
+		AIController->SetActorTickEnabled(true);
+
+		if (UBlackboardComponent* BlackboardComponent = AIController->GetBlackboardComponent())
+		{
+			BlackboardComponent->ClearValue(BBKeys::TargetActor);
+			BlackboardComponent->SetValueAsBool(BBKeys::IsInAttackRange, false);
+			BlackboardComponent->SetValueAsBool(TEXT("IsHitted"), false);
+			BlackboardComponent->SetValueAsEnum(BBKeys::EnemyState, (uint8)EDSEnemyState::ES_Idle);
+		}
+
+		if (UBrainComponent* BrainComponent = AIController->GetBrainComponent())
+		{
+			BrainComponent->RestartLogic();
+		}
+	}
+
+	// 7
+	if (UDSRoomSubsystem* RoomSubsystem = GetWorld()->GetSubsystem<UDSRoomSubsystem>())
+	{
+		UpdateDormancyForRoom(RoomSubsystem->GetCurrentRoom());
 	}
 }
 

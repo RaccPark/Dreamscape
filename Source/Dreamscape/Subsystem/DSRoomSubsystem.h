@@ -12,6 +12,8 @@
 
 // 방이 바뀜을 알림
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnRoomChanged, ULevelStreaming* /*OldRoom*/, ULevelStreaming* /*NewRoom*/);
+// SetRoomImmediate로 지정한 방이 월드에 올라온 뒤 호출
+DECLARE_DELEGATE(FOnRoomReady);
 
 enum class EDSRoomTransitionPhase : uint8
 {
@@ -53,6 +55,18 @@ public:
 	// 지금 트랜지션 중인 경계에서 방 쪽 바로 바깥 지점
 	// OnRoomChanged 브로드캐스트 동안에만 유효
 	bool FindEntryPointInto(ULevelStreaming* Room, FVector& OutPoint) const;
+
+	// 페이드 연출 없이 즉시 방을 지정
+	// 진행 중인 경계 전환은 취소 및 지정한 방이 아닌 방은 모두 숨김 처리
+	// FOnRoomReady는 방이 월드에 올라오고 OnRoomChanged 브로드캐스트까지 끝난 뒤 호출
+	void SetRoomImmediate(ULevelStreaming* Room, FOnRoomReady OnReady);
+
+	// 리스폰 지점 --. > 체크포인트가 등록
+	// 값으로만 보관: 체크포인트가 있는 방이 숨겨져 있어도 쓸 수 있도록
+	void SetRespawnPoint(const FTransform& InTransform, ULevelStreaming* InRoom);
+
+	// 등록된 리스폰 지점이 없으면 false
+	bool GetRespawnPoint(FTransform& OutTransform, ULevelStreaming*& OutRoom) const;
 
 	FOnRoomChanged OnRoomChanged;
 
@@ -112,6 +126,21 @@ private:
 	UPROPERTY()
 	TObjectPtr<ULevelStreaming> PendingTo;
 
+	UFUNCTION()
+	void HandleImmediateRoomShown();
+
+	UPROPERTY()
+	TObjectPtr<ULevelStreaming> ImmediateRoom;
+
+	// 즉시 지정 직전의 방 (브로드캐스트용)
+	UPROPERTY()
+	TObjectPtr<ULevelStreaming> ImmediateOldRoom;
+
+	UPROPERTY()
+	TObjectPtr<ULevelStreaming> RespawnRoom;
+
+	FOnRoomReady PendingRoomReady;
+
 	TWeakObjectPtr<class ADSRoomBoundary> PendingBoundary;
 
 	FTimerHandle FadeOutTimerHandle;
@@ -127,4 +156,6 @@ private:
 
 	EDSRoomTransitionPhase TransitionPhase;
 	EDSRoomSwapState SwapState;
+
+	FTransform RespawnTransform;
 };

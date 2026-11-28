@@ -60,3 +60,8 @@ void ADSTriggerBase::Tick(float DeltaTime)
 
 }
 
+void ADSTriggerBase::ResetTrigger()
+{
+	bAlreadyTriggered = false;
+}
+

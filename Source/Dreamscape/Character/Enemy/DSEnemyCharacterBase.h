@@ -101,6 +101,18 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Room|Chase", meta = (ClampMin = "0.0"))
 	float MaxRoomChaseTime;
 
+	// 플레이어 리스폰 시 처음 상태로 되살림
+	// 일반 몹은 리셋하나 보스는 유지?
+	UPROPERTY(EditAnywhere, Category = "Respawn")
+	uint8 bResetOnPlayerRespawn : 1;
+
+	// BeginPlay에서 한 번만 캡처하는 처음 상태
+	bool bInitialStateCaptured = false;
+	FTransform InitialTransform;
+	FTransform InitialMeshRelativeTransform;
+	FName InitialMeshCollisionProfile;
+	ECollisionEnabled::Type InitialCapsuleCollision = ECollisionEnabled::QueryAndPhysics;
+
 	// 추적 관련
 	bool TryStartRoomChase(class ULevelStreaming* OldRoom, class ULevelStreaming* NewRoom);
 	void UpdateRoomChase(float DeltaTime);
@@ -125,6 +137,11 @@ public:
 
 	void SetDormant(bool bNewDormant);
 	bool IsDormant() const { return bDormant; }
+
+	// GameMode가 플레이어 리스폰 시 호출
+	// 살아 있든 죽었든 처음 위치, 체력, AI 상태로 되돌림
+	// bResetOnPlayerRespawn이 false면 무시
+	virtual void ResetForRespawn();
 
 public:
 	// Called every frame

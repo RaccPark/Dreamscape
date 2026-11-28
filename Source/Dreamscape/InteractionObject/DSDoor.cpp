@@ -94,3 +94,14 @@ void ADSDoor::Activate()
 	bIsOpen = !bIsOpen;
 }
 
+void ADSDoor::ResetActivation()
+{
+	// BeginPlay에서 캡처한 처음 자세로 즉시 맞춤
+	// 숨긴 방의 액터는 틱하지 않으므로 타임라인 재생이 아닌 바로 맞춤
+	DoorTimeline.Stop();
+	DoorTimeline.SetPlaybackPosition(0.f, false);
+	DoorMesh->SetRelativeRotation(ClosedRotation);
+	bIsOpen = false;
+	bIsMoving = false;
+}
+

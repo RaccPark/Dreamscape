@@ -185,6 +185,68 @@ bool UDSRoomSubsystem::FindEntryPointInto(ULevelStreaming* Room, FVector& OutPoi
 	return false;
 }
 
+void UDSRoomSubsystem::SetRoomImmediate(ULevelStreaming* Room, FOnRoomReady OnReady)
+{
+	if (!Room)
+	{
+		return;
+	}
+
+	// 진행 중인 경계 전환 정리
+	// CancelSwap: 켜려던 방 숨김, 타이머, OnLevelShown 구독 해제
+	// ResetTransition: 경계 상태 초기화 -> PendingBoundary가 비므로 적의 RoomChase도 시작되지 않음
+	CancelSwap();
+	ResetTransition();
+
+	// 앞선 즉시 지정이 아직 기다리는 중이면 그 구독을 끊고 이번 요청으로 덮어씀
+	if (ImmediateRoom)
+	{
+		ImmediateRoom->OnLevelShown.RemoveDynamic(this, &UDSRoomSubsystem::HandleImmediateRoomShown);
+	}
+	else
+	{
+		ImmediateOldRoom = CurrentRoom;
+	}
+
+	ImmediateRoom = Room;
+	PendingRoomReady = MoveTemp(OnReady);
+
+	ShowRoom(Room);
+	if (Room->IsLevelVisible())
+	{
+		HandleImmediateRoomShown();
+	}
+	else
+	{
+		Room->OnLevelShown.AddUniqueDynamic(this, &UDSRoomSubsystem::HandleImmediateRoomShown);
+	}
+}
+
+void UDSRoomSubsystem::SetRespawnPoint(const FTransform& InTransform, ULevelStreaming* InRoom)
+{
+	if (!InRoom)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[UDSRoomSubsystem] 리스폰 지점의 방이 없습니다"));
+		return;
+	}
+
+	RespawnTransform = InTransform;
+	RespawnRoom = InRoom;
+	UE_LOG(LogTemp, Log, TEXT("[UDSRoomSubsystem] 리스폰 지점 등록: %s @ %s"), *GetNameSafe(InRoom), *InTransform.GetLocation().ToString());
+}
+
+bool UDSRoomSubsystem::GetRespawnPoint(FTransform& OutTransform, ULevelStreaming*& OutRoom) const
+{
+	if (!RespawnRoom)
+	{
+		return false;
+	}
+
+	OutTransform = RespawnTransform;
+	OutRoom = RespawnRoom;
+	return true;
+}
+
 bool UDSRoomSubsystem::DoesSupportWorldType(EWorldType::Type WorldType) const
 {
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
@@ -373,6 +435,37 @@ void UDSRoomSubsystem::HideRoom(ULevelStreaming* Room)
 	{
 		Room->SetShouldBeVisible(false);
 	}
+}
+
+void UDSRoomSubsystem::HandleImmediateRoomShown()
+{
+	ULevelStreaming* Room = ImmediateRoom;
+	if (!Room)
+	{
+		return;
+	}
+	Room->OnLevelShown.RemoveDynamic(this, &UDSRoomSubsystem::HandleImmediateRoomShown);
+
+	ULevelStreaming* OldRoom = ImmediateOldRoom;
+	ImmediateRoom = nullptr;
+	ImmediateOldRoom = nullptr;
+	CurrentRoom = Room;
+
+	// 새 방이 올라온 뒤, 다른 방을 숨긱기 전에 알림
+	// 같은 방에서 리스폰해도 보냄 -> 적이 휴면을 다시 판정
+	OnRoomChanged.Broadcast(OldRoom, Room);
+
+	for (ULevelStreaming* StreamingLevel : GetWorld()->GetStreamingLevels())
+	{
+		if (StreamingLevel != Room && Cast<ULevelStreamingDynamic>(StreamingLevel))
+		{
+			HideRoom(StreamingLevel);
+		}
+	}
+
+	FOnRoomReady ReadyCallback = MoveTemp(PendingRoomReady);
+	PendingRoomReady.Unbind();
+	ReadyCallback.ExecuteIfBound();
 }
 
 /*
