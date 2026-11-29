@@ -39,6 +39,7 @@
 #include "Components/DSInteractionComponent.h"
 
 #include "Subsystem/DSTutorialSubsystem.h"
+#include "Subsystem/DSProgressSubsystem.h"
 
 ADSCharacterPlayer::ADSCharacterPlayer()
 {
@@ -244,6 +245,11 @@ void ADSCharacterPlayer::BeginPlay()
 
 	SetCharacterControl(ECharacterControlType::Quarter);
 
+	if (ADSGameModeBase* GameMode = GetWorld()->GetAuthGameMode<ADSGameModeBase>())
+	{
+		GameMode->HandlePlayerArrived(this);
+	}
+
 	// Inventory Test
 	if (DefaultWeaponItemData && InventoryComponent)
 	{
@@ -270,6 +276,8 @@ void ADSCharacterPlayer::BeginPlay()
 	{
 		TutorialSubsystem->BindAndStart(this);
 	}
+
+
 
 }
 
@@ -1078,5 +1086,36 @@ void ADSCharacterPlayer::Respawn(const FVector& Location, const FRotator& Rotati
 	if (PlayerFSMComponent)
 	{
 		PlayerFSMComponent->ChangeState(EPlayerStateType::EPS_Idle);
+	}
+}
+
+FDSCarriedPlayerState ADSCharacterPlayer::CaptureCarriedState() const
+{
+	FDSCarriedPlayerState State;
+	if (StatsComponent)
+	{
+		State.Stats = StatsComponent->GetSnapshot();
+	}
+	if (PlayerVitalityComponent)
+	{
+		State.CurrentHealth = PlayerVitalityComponent->GetCurrentHealth();
+		State.CurrentStamina = PlayerVitalityComponent->GetCurrentStamina();
+	}
+
+	return State;
+}
+
+void ADSCharacterPlayer::RestoreCarriedState(const FDSCarriedPlayerState& State)
+{
+	// 스냅샷 적용 -> OnStatsChanged -> Vitaility 최대치 갱신 및 ApplyMoveSpeedFromStats
+	if (StatsComponent)
+	{
+		StatsComponent->ApplySnapshot(State.Stats);
+	}
+
+	if (PlayerVitalityComponent)
+	{
+		PlayerVitalityComponent->SetCurrentHealth(State.CurrentHealth);
+		PlayerVitalityComponent->SetCurrentStamina(State.CurrentStamina);
 	}
 }

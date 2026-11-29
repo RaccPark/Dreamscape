@@ -9,7 +9,8 @@
 
 // 체력이 바뀔 때마다. UI 갱신용
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnVitalityHealthChanged, float, NewHealth, float, MaxHealth);
-// 실제로 피해를 받았을 때(무적으로 무시된 경우는 발생하지 않는다)
+// 실제로 피해를 받았을 때
+// 무적으로 무시된 경우는 발생하지 않는다
 // DamageInfo.Amount는 SanitizeDamage를 거친 실제 차감량이다
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnVitalityDamaged, const FDSDamageInfo&, DamageInfo);
 // 경직 상태로 들어가야 할 때. 소유 캐릭터가 받아 상태 머신에 넘긴다.
@@ -76,13 +77,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Vitality")
 	float GetMaxHealth() const { return CachedMaxHealth; }
 
+	// 레벨 전환으로 가져온 체력을 복원
+	void SetCurrentHealth(float NewHealth);
+
 protected:
 	/**
-	 * 들어온 피해량을 이 캐릭터의 단위로 맞춘다.
-	 * 기본 구현은 그대로 반환한다 — 적 캐릭터는 실수 피해를 그대로 받는다.
-	 * 플레이어는 UDSPlayerVitalityComponent가 정수로 반올림하도록 오버라이드한다.
+	 * 들어온 피해량을 이 캐릭터의 단위로 맞춤
+	 * 기본 구현은 그대로 반환한다 - 적 캐릭터는 실수 피해를 그대로 받음
+	 * 플레이어는 UDSPlayerVitalityComponent가 정수로 반올림하도록 오버라이드
 	 *
-	 * 정수/실수 규칙이 갈리는 유일한 지점이다.
+	 * 정수/실수 규칙이 갈리는 유일한 지점
 	 */
 	virtual float SanitizeDamage(float RawDamage) const;
 

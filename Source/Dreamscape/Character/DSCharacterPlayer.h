@@ -247,7 +247,6 @@ public:
 	void PlayRollMontage();
 	void PlayHitMontage();
 
-
 public:
 	void Move(const struct FInputActionValue& Value);
 
@@ -370,4 +369,11 @@ public:
 public:
 	// 게임 모드가 리스폰 시 호출
 	void Respawn(const FVector& Location, const FRotator& Rotation);
+
+// ===
+// 레벨 전환 관련
+// ===
+public:
+	struct FDSCarriedPlayerState CaptureCarriedState() const;
+	void RestoreCarriedState(const struct FDSCarriedPlayerState& State);
 };

@@ -3,6 +3,7 @@
 
 #include "InteractionObject/Trigger/DSLevelEventTrigger.h"
 #include "GameMode/DSGameState.h"
+#include "Subsystem/DSProgressSubsystem.h"
 #include "Interface/DSActivatableInterface.h"
 
 // Sets default values
@@ -11,6 +12,7 @@ ADSLevelEventTrigger::ADSLevelEventTrigger()
  	// Set this actor to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
+	StageId = TEXT("Default");
 }
 
 // Called when the game starts or when spawned
@@ -24,18 +26,27 @@ void ADSLevelEventTrigger::BeginPlay()
 		UE_LOG(LogTemp, Warning, TEXT("[ADSLevelEventTrigger] GameState was nullptr!"))
 		return;
 	}
-
 	GameState->OnAllCrystalsDestroyedDelegate.AddUniqueDynamic(this, &ADSLevelEventTrigger::HandleAllCrystalsDestroyed);
+
+
+	// 이전 방문에서 이미 완료한 스테이지면 문을 열린 상태로 바로 맞춤
+	const UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>();
+	if (Progress && Progress->GetDestroyedCrystalCount(StageId) >= GameState->GetTotalCrystalCount())
+	{
+		ActivateTargets(true);
+	}
 }
 
-void ADSLevelEventTrigger::HandleAllCrystalsDestroyed()
+void ADSLevelEventTrigger::HandleAllCrystalsDestroyed(FName CompletedStageId)
 {
-	UE_LOG(LogTemp, Warning, TEXT("LevelEventTrigger Activated"));
-
-	ActivateTargets();
+	if (CompletedStageId != StageId)
+	{
+		return;
+	}
+	ActivateTargets(false);
 }
 
-void ADSLevelEventTrigger::ActivateTargets()
+void ADSLevelEventTrigger::ActivateTargets(bool bImmediate)
 {
 	for (const TSoftObjectPtr<AActor>& TargetPtr : Targets)
 	{
@@ -54,7 +65,8 @@ void ADSLevelEventTrigger::ActivateTargets()
 		{
 			continue;
 		}
-		ActivatableActor->Activate();
+
+		bImmediate ? ActivatableActor->ActivateImmediate() : ActivatableActor->Activate();
 	}
 }
 

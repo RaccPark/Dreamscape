@@ -53,6 +53,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Vitality")
 	FOnVitalityStaminaChanged OnStaminaChanged;
 
+	void SetCurrentStamina(float NewStamina);
+
 protected:
 	// 플레이어 체력은 정수 칸이다. 무기 배수가 만든 소수 피해를 정수로 맞춘다.
 	// 반올림해서 0이 되더라도 공격이 무효가 되지는 않도록 최소 1은 깎는다.

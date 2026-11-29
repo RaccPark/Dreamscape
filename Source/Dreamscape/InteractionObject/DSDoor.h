@@ -21,6 +21,9 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
+	void InitializeOnce();
+	virtual void ActivateImmediate() override;
+
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<class USceneComponent> Root;
 

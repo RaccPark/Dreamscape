@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 
 #include "Components/DSPlayerVitalityComponent.h"
@@ -59,6 +59,12 @@ void UDSPlayerVitalityComponent::TickComponent(float DeltaTime, ELevelTick TickT
 	{
 		RestoreStamina(PlayerStatsComponent->GetStaminaRegenPerSecond() * DeltaTime);
 	}
+}
+
+void UDSPlayerVitalityComponent::SetCurrentStamina(float NewStamina)
+{
+	CurrentStamina = FMath::Clamp(NewStamina, 0.f, CachedMaxStamina);
+	OnStaminaChanged.Broadcast(CurrentStamina, CachedMaxStamina);
 }
 
 float UDSPlayerVitalityComponent::SanitizeDamage(float RawDamage) const

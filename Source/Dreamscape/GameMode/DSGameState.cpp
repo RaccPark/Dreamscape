@@ -2,6 +2,7 @@
 
 
 #include "GameMode/DSGameState.h"
+#include "Subsystem/DSProgressSubsystem.h"
 
 ADSGameState::ADSGameState()
 {
@@ -11,19 +12,17 @@ ADSGameState::ADSGameState()
 	TotalCrystalCount = 3;
 }
 
-void ADSGameState::OnCrystalDestroyed()
+void ADSGameState::OnCrystalDestroyed(FName StageId)
 {
-	DestroyedCrystalCount++;
+	// 개수의 출처는 GameInstance (레벨을 넘어 누적)
+	UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>();
+	DestroyedCrystalCount = Progress ? Progress->GetDestroyedCrystalCount(StageId) : DestroyedCrystalCount + 1;
 
-	UE_LOG(LogTemp, Warning, TEXT("[ADSGameState] Crystal Destroyed: %d"), DestroyedCrystalCount);
-
-	// UI Update
+	UE_LOG(LogTemp, Warning, TEXT("[ADSGameState] Crystal Destroyed: %s %d"), *StageId.ToString(), DestroyedCrystalCount);
 	OnCrystalDestroyedDelegate.Broadcast(DestroyedCrystalCount);
 
 	if (DestroyedCrystalCount >= TotalCrystalCount)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("[ADSGameState] All Crystals Destroyed!"));
-
-		OnAllCrystalsDestroyedDelegate.Broadcast();
+		OnAllCrystalsDestroyedDelegate.Broadcast(StageId);
 	}
 }

@@ -7,6 +7,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Character/Enemy/DSBoss01.h"
 #include "InteractionObject/DSCameraDirector.h"
+#include "Subsystem/DSProgressSubsystem.h"
 
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -89,6 +90,13 @@ void ADSBossEncounterManager::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	if (const UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>())
+	{
+		if (Progress->IsBossDefeated(UDSProgressSubsystem::MakePersistentId(this)))
+		{
+			CurrentEncounterState = EDSBossEncounterState::BES_Finished;
+		}
+	}
 }
 
 void ADSBossEncounterManager::CloseDoors()
@@ -202,6 +210,11 @@ void ADSBossEncounterManager::OnBossDead()
 void ADSBossEncounterManager::FinishEncounter()
 {
 	CurrentEncounterState = EDSBossEncounterState::BES_Finished;
+
+	if (UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>())
+	{
+		Progress->MarkBossDefeated(UDSProgressSubsystem::MakePersistentId(this));
+	}
 
 	OpenDoors();
 

@@ -6,13 +6,17 @@
 
 #include "Character/DSCharacterPlayer.h"
 #include "Character/Enemy/DSEnemyCharacterBase.h"
+
 #include "Subsystem/DSRoomSubsystem.h"
+#include "Subsystem/DSProgressSubsystem.h"
+
 #include "Kismet/GameplayStatics.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/LevelStreaming.h"
 
 #include "InteractionObject/Trigger/DSBossEncounterManager.h"
 
+#include "GameFramework/CharacterMovementComponent.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"
 
@@ -41,6 +45,9 @@ ADSGameModeBase::ADSGameModeBase()
 	RespawnFadeInTime = 0.5f;
 
 	bRespawnInProgress = false;
+
+	ArrivalFadeInTime = 0.5f;
+	bArrivalFade = false;
 }
 
 void ADSGameModeBase::HandlePlayerDeath(ADSCharacterPlayer* Player)
@@ -150,4 +157,84 @@ bool ADSGameModeBase::ResolveRespawnPoint(FTransform& OutTransform, ULevelStream
 		OutRoom = RoomSubsystem->FindRoomAt(OutTransform.GetLocation());
 	}
 	return true;
+}
+
+void ADSGameModeBase::HandlePlayerArrived(ADSCharacterPlayer* Player)
+{
+	if (!Player)
+	{
+		return;
+	}
+
+	UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>();
+
+	// 이전 레벨에서 가져온 스탯, 체력, 스태미나 등 바이탈리티 정보
+	FDSCarriedPlayerState Carried;
+	if (Progress && Progress->ConsumePlayerState(Carried))
+	{
+		Player->RestoreCarriedState(Carried);
+	}
+
+	// 레벨 전환 후 첫 프레임
+	bArrivalFade = Progress && Progress->ConsumeArrivalFade();
+	if (bArrivalFade)
+	{
+		if (APlayerCameraManager* CameraManager = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			// 시간 0인 StartCameraFade는 FadeAmount를 갱신하지 않으므로 수동 페이드로 고정
+			CameraManager->SetManualCameraFade(1.f, FLinearColor::Black, false);
+		}
+	}
+
+	// 도착 지점이 시작 방이 아니면 바닥이 없음
+	// 방을 올릴 때 까지 이동을 통제
+	UDSRoomSubsystem* RoomSubsystem = GetWorld()->GetSubsystem<UDSRoomSubsystem>();
+	ULevelStreaming* ArrivalRoom = RoomSubsystem ? RoomSubsystem->FindRoomAt(Player->GetActorLocation()) : nullptr;
+
+	ArrivingPlayer = Player;
+	if (ArrivalRoom && ArrivalRoom != RoomSubsystem->GetCurrentRoom())
+	{
+		Player->GetCharacterMovement()->DisableMovement();
+		RoomSubsystem->SetRoomImmediate(ArrivalRoom, FOnRoomReady::CreateUObject(this, &ADSGameModeBase::FinishArrival));
+	}
+	else
+	{
+		FinishArrival();
+	}
+}
+
+AActor* ADSGameModeBase::FindPlayerStart_Implementation(AController* Player, const FString& IncomingName)
+{
+	// 다른 메인 레벨에서 넘어왔으면 그 입구 (PlayerStartTag == 입구 태그)
+	// 리스폰 폴백(ResolveRespawnPoint)도 이 경로를 타므로 체크포인트 전에는 입구에서 다시 시작
+	if (IncomingName.IsEmpty())
+	{
+		if (const UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>())
+		{
+			const FName EntryTag = Progress->GetPendingEntryTag();
+			if (!EntryTag.IsNone())
+			{
+				return Super::FindPlayerStart_Implementation(Player, EntryTag.ToString());
+			}
+		}
+	}
+	return Super::FindPlayerStart_Implementation(Player, IncomingName);
+}
+
+void ADSGameModeBase::FinishArrival()
+{
+	if (ADSCharacterPlayer* Player = ArrivingPlayer.Get())
+	{
+		Player->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	}
+	ArrivingPlayer.Reset();
+
+	if (bArrivalFade)
+	{
+		bArrivalFade = false;
+		if (APlayerCameraManager* CameraManager = UGameplayStatics::GetPlayerCameraManager(this, 0))
+		{
+			CameraManager->StartCameraFade(1.f, 0.f, ArrivalFadeInTime, FLinearColor::Black, false, false);
+		}
+	}
 }

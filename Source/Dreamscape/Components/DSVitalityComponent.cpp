@@ -49,6 +49,12 @@ void UDSVitalityComponent::RefreshMaxValues()
 	OnHealthChanged.Broadcast(CurrentHealth, CachedMaxHealth);
 }
 
+void UDSVitalityComponent::SetCurrentHealth(float NewHealth)
+{
+	CurrentHealth = FMath::Clamp(NewHealth, KINDA_SMALL_NUMBER, CachedMaxHealth);	// KINDA_SMALL_NUMBER로 0 시작 방지
+	OnHealthChanged.Broadcast(CurrentHealth, CachedMaxHealth);
+}
+
 float UDSVitalityComponent::SanitizeDamage(float RawDamage) const
 {
 	// 적 캐릭터는 무기 배수가 만든 소수 피해를 그대로 받는다.
