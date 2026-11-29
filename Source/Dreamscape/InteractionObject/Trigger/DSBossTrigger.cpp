@@ -14,7 +14,13 @@ void ADSBossTrigger::BeginPlay()
 {
 	Super::BeginPlay();
 
-	OnTriggerActivatedDelegate.AddDynamic(this, &ADSBossTrigger::HandleTriggered);
+	OnTriggerActivatedDelegate.AddUniqueDynamic(this, &ADSBossTrigger::HandleTriggered);
+
+	// 보스전이 리셋되면 다시 밟을 수 있게
+	if (EncounterManager)
+	{
+		EncounterManager->OnEncounterReset.AddUniqueDynamic(this, &ADSBossTrigger::HandleEncounterReset);
+	}
 }
 
 void ADSBossTrigger::HandleTriggered(AActor* TriggeringActor)
@@ -25,4 +31,9 @@ void ADSBossTrigger::HandleTriggered(AActor* TriggeringActor)
 	}
 
 	EncounterManager->StartEncounter();
+}
+
+void ADSBossTrigger::HandleEncounterReset()
+{
+	ResetTrigger();
 }

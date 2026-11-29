@@ -58,10 +58,16 @@ void ADSButton::Interact(ADSCharacterPlayer* Player)
 	UE_LOG(LogTemp, Log, TEXT("Button Interacted!"));
 	if (!LinkedActors.IsEmpty() && !bWasInteracted)
 	{
-		for (AActor* LinkedActor : LinkedActors)
+		for (TSoftObjectPtr<AActor>& LinkedActorPtr : LinkedActors)
 		{
-			IDSActivatableInterface* ActivatableActor = Cast<IDSActivatableInterface>(LinkedActor);
+			AActor* LinkedActor = LinkedActorPtr.Get();
+			if (!LinkedActor)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("[ADSButton] Linked actor not loaded: %s"), *LinkedActorPtr.ToString());
+				continue;
+			}
 
+			IDSActivatableInterface* ActivatableActor = Cast<IDSActivatableInterface>(LinkedActor);
 			if (ActivatableActor)
 			{
 				UE_LOG(LogTemp, Log, TEXT("Activating linked actor: %s"), *LinkedActor->GetName());

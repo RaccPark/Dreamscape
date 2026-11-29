@@ -35,6 +35,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SubAbility|Projectile", Meta = (ClampMin = "0.0"))
 	float ProjectileSpeed;
 	
+	// 생성할 투사체
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SubAbility|Projectile")
+	TSubclassOf<class ADSSubAbilityProjectile> ProjectileClass;
+
 protected:
 
 };

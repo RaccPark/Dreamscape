@@ -6,7 +6,13 @@
 #include "Character/Data/DSSubAbilityData.h"
 #include "Components/DSPlayerStatsComponent.h"
 #include "Components/DSPlayerVitalityComponent.h"
+#include "Components/DSPlayerCombatComponent.h"
 
+#include "Components/CapsuleComponent.h"
+
+#include "Weapon/DSSubAbilityProjectile.h"
+
+#include "Engine/World.h"
 #include "TimerManager.h"
 
 // Sets default values for this component's properties
@@ -231,7 +237,50 @@ void UDSPlayerSubAbilityComponent::ActivateSubAbility(const UDSSubAbilityData* D
 
 void UDSPlayerSubAbilityComponent::ActivateArrow(const UDSSubAbilityData* Data)
 {
-	UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerSubAbilityComponent] 화살 발동: %s (투사체는 추후 구현)"), *Data->GetName());
+	if (!IsValid(OwnerCharacter) || !Data->ProjectileClass)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerSubAbilityComponent] 화살 발동 실패: 캐릭터 또는 투사체 클래스 없음"));
+		return;
+	}
+
+	// SpawnActorDeferred 크래시 방지
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+
+	// 캐릭터 정면으로 캡슐 바깥에서 생성
+	const FVector Forward = OwnerCharacter->GetActorForwardVector();
+	const float SpawnDistance = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleRadius() + 10.0f; // 캡슐 반지름 + 여유 거리
+	const FTransform SpawnTransform(Forward.Rotation(), OwnerCharacter->GetActorLocation() + Forward * SpawnDistance);
+
+	ADSSubAbilityProjectile* Projectile = World->SpawnActorDeferred<ADSSubAbilityProjectile>(Data->ProjectileClass, SpawnTransform, OwnerCharacter, OwnerCharacter, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Projectile)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerSubAbilityComponent] 화살 발동 실패: 투사체 생성 실패"));
+		return;
+	}
+
+	Projectile->InitializeProjectile(Data->ProjectileSpeed);
+	Projectile->OnSubAbilityProjectileHit.AddUObject(this, &UDSPlayerSubAbilityComponent::HandleArrowHit, Data);
+	Projectile->FinishSpawning(SpawnTransform);
+
+	UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerSubAbilityComponent] 화살 발동: %s"), *Data->GetName());
+}
+
+void UDSPlayerSubAbilityComponent::HandleArrowHit(AActor* HitActor, const FVector& Direction, const UDSSubAbilityData* Data)
+{
+	if (!IsValid(HitActor) || !Data || !IsValid(OwnerCharacter))
+	{
+		return;
+	}
+
+	// 피해는 CombatComponent에서 처리하도록 함
+	if (UDSPlayerCombatComponent* CombatComp = OwnerCharacter->GetCombatComponent())
+	{
+		CombatComp->ApplySubAbilityDamage(HitActor, Data, Direction);
+	}
 }
 
 void UDSPlayerSubAbilityComponent::StartRecovery()

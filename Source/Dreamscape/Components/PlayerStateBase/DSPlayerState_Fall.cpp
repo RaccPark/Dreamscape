@@ -33,4 +33,5 @@ void UDSPlayerState_Fall::OnSwordAttack()
 
 void UDSPlayerState_Fall::OnDeath()
 {
+	Super::OnDeath();
 }

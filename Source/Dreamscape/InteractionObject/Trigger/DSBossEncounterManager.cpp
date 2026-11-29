@@ -7,6 +7,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Character/Enemy/DSBoss01.h"
 #include "InteractionObject/DSCameraDirector.h"
+#include "Subsystem/DSProgressSubsystem.h"
 
 #include "Kismet/GameplayStatics.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -39,17 +40,70 @@ void ADSBossEncounterManager::StartEncounter()
 	CloseDoors();
 }
 
+void ADSBossEncounterManager::ResetEncounter()
+{
+	if (CurrentEncounterState == EDSBossEncounterState::BES_Idle ||
+		CurrentEncounterState == EDSBossEncounterState::BES_Finished)
+	{
+		return;
+	}
+
+	// 진행 중인 단계 타이머 정리
+	// 문 닫힘 -> 스폰
+	// 스폰 -> 세팅
+	GetWorldTimerManager().ClearTimer(DelayAfterDoorCloseTimerHandle);
+	GetWorldTimerManager().ClearTimer(BossSetupTimerHandle);
+
+	// 보스 제거
+	// 리셋 도중 콜백이 들어오지 않게 먼저 해제
+	if (SpawnedBoss)
+	{
+		SpawnedBoss->OnBossLandingFinishedDelegate.RemoveDynamic(this, &ADSBossEncounterManager::OnBossLandingFinished);
+		SpawnedBoss->OnDeathDelegate.RemoveDynamic(this, &ADSBossEncounterManager::OnBossDead);
+		SpawnedBoss->Destroy();
+		SpawnedBoss = nullptr;
+	}
+
+	// 문을 레벨 시작 상태로
+	for (const TSoftObjectPtr<AActor>& TargetPtr : InteractionTargets)
+	{
+		AActor* Target = TargetPtr.Get();
+		if (!Target)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("[ADSBossEncounterManager] Target not loaded: %s"), *TargetPtr.ToString());
+			continue;
+		}
+
+		if (IDSActivatableInterface* Activatable = Cast<IDSActivatableInterface>(Target))
+		{
+			Activatable->ResetActivation();
+		}
+	}
+
+	// 처음 상태로. 트리거 재무장은 구독자가 처리
+	CurrentEncounterState = EDSBossEncounterState::BES_Idle;
+	OnEncounterReset.Broadcast();
+}
+
 // Called when the game starts or when spawned
 void ADSBossEncounterManager::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	if (const UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>())
+	{
+		if (Progress->IsBossDefeated(UDSProgressSubsystem::MakePersistentId(this)))
+		{
+			CurrentEncounterState = EDSBossEncounterState::BES_Finished;
+		}
+	}
 }
 
 void ADSBossEncounterManager::CloseDoors()
 {
-	for (AActor* Target : InteractionTargets)
+	for (const TSoftObjectPtr<AActor>& TargetPtr : InteractionTargets)
 	{
+		AActor* Target = TargetPtr.Get();
 		if (!Target)
 		{
 			continue;
@@ -157,6 +211,11 @@ void ADSBossEncounterManager::FinishEncounter()
 {
 	CurrentEncounterState = EDSBossEncounterState::BES_Finished;
 
+	if (UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>())
+	{
+		Progress->MarkBossDefeated(UDSProgressSubsystem::MakePersistentId(this));
+	}
+
 	OpenDoors();
 
 	// 보스전 후
@@ -164,8 +223,9 @@ void ADSBossEncounterManager::FinishEncounter()
 
 void ADSBossEncounterManager::OpenDoors()
 {
-	for (AActor* Target : InteractionTargets)
+	for (const TSoftObjectPtr<AActor>& TargetPtr : InteractionTargets)
 	{
+		AActor* Target = TargetPtr.Get();
 		if (!Target)
 		{
 			continue;

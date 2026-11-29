@@ -34,6 +34,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "State")
 	ECrystalState CrystalState;
 
+	UPROPERTY(EditAnywhere, Category = "State")
+	FName StageId;
+
 	bool bDestroyed;
 
 public:	

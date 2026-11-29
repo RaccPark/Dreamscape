@@ -20,11 +20,13 @@ protected:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditAnywhere, Category = "Event")
-	TArray<AActor*> Targets;
+	TArray<TSoftObjectPtr<AActor>> Targets;
+
+	UPROPERTY(EditAnywhere, Category = "Event")
+	FName StageId;
 
 private:
 	UFUNCTION()
-	void HandleAllCrystalsDestroyed();
-
-	void ActivateTargets();
+	void HandleAllCrystalsDestroyed(FName CompletedStageId);
+	void ActivateTargets(bool bImmediate);
 };

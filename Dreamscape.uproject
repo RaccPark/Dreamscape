@@ -1,6 +1,6 @@
 {
 	"FileVersion": 3,
-	"EngineAssociation": "5.4",
+	"EngineAssociation": "{7C83A7A3-49FF-53FA-27C4-61971F68FB1A}",
 	"Category": "",
 	"Description": "",
 	"Modules": [
@@ -25,13 +25,16 @@
 			]
 		},
 		{
-			"Name": "ThumbnailExportManager",
-			"Enabled": true,
-			"MarketplaceURL": "com.epicgames.launcher://ue/marketplace/product/2fe2fd742da84dfe96a01a3029ab12e6"
-		},
-		{
 			"Name": "VARCO3DPlugin",
 			"Enabled": false
+		},
+		{
+			"Name": "ModelContextProtocol",
+			"Enabled": true
+		},
+		{
+			"Name": "AllToolsets",
+			"Enabled": true
 		}
 	]
 }

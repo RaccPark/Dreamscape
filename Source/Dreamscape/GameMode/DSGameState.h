@@ -10,7 +10,7 @@
  * 
  */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnCrystalDestroyed, int32, CurrentCount);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnAllCrystalsDestroyed);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnAllCrystalsDestroyed, FName, StageId);
 
 UCLASS()
 class DREAMSCAPE_API ADSGameState : public AGameStateBase
@@ -28,5 +28,6 @@ private:
 	int32 TotalCrystalCount;
 
 public:
-	void OnCrystalDestroyed();
+	void OnCrystalDestroyed(FName StageId);
+	int32 GetTotalCrystalCount() const { return TotalCrystalCount; }
 };

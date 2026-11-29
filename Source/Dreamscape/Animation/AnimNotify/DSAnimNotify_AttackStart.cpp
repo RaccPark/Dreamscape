@@ -6,7 +6,7 @@
 
 #include "Character/Enemy/DSBoss01.h"
 
-void UDSAnimNotify_AttackStart::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation)
+void UDSAnimNotify_AttackStart::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference)
 {
 	if (!MeshComp)
 	{

@@ -1,4 +1,4 @@
-// Fill out your copyright notice in the Description page of Project Settings.
+﻿// Fill out your copyright notice in the Description page of Project Settings.
 
 #pragma once
 
@@ -13,8 +13,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnVitalityStaminaChanged, float, N
  * 플레이어 전용 체력 컴포넌트.
  *
  * 공통 UDSVitalityComponent에 두 가지를 더한다:
- *  - 스테미나 (보조 공격 소모 자원). 적 캐릭터에는 없는 개념이라 여기로 내려왔다
- *  - 정수 단위 피해. 플레이어 체력은 HP 셀 단위라 소수 피해를 반올림한다
+ * - 스테미나 (보조 공격 소모 자원). 적 캐릭터에는 없는 개념이라 여기로 내려왔다
+ * - 정수 단위 피해. 플레이어 체력은 HP 셀 단위라 소수 피해를 반올림한다
  */
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class DREAMSCAPE_API UDSPlayerVitalityComponent : public UDSVitalityComponent
@@ -52,6 +52,8 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Vitality")
 	FOnVitalityStaminaChanged OnStaminaChanged;
+
+	void SetCurrentStamina(float NewStamina);
 
 protected:
 	// 플레이어 체력은 정수 칸이다. 무기 배수가 만든 소수 피해를 정수로 맞춘다.

@@ -3,6 +3,7 @@
 
 #include "Props/DSDreamCrystal.h"
 #include "GameMode/DSGameState.h"
+#include "Subsystem/DSProgressSubsystem.h"
 #include "GeometryCollection/GeometryCollectionComponent.h"
 
 // Sets default values
@@ -16,6 +17,7 @@ ADSDreamCrystal::ADSDreamCrystal()
 
 
 	CrystalState = ECrystalState::Unlocked;
+	StageId = TEXT("Default");
 	bDestroyed = false;
 }
 
@@ -24,6 +26,16 @@ void ADSDreamCrystal::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	// 이전 방문에서 이미 부쉈으면 연출·카운트 없이 제거
+	if (UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>())
+	{
+		if (Progress->IsCrystalDestroyed(StageId, UDSProgressSubsystem::MakePersistentId(this)))
+		{
+			bDestroyed = true;
+			CrystalState = ECrystalState::Destroyed;
+			Destroy();
+		}
+	}
 }
 
 // Called every frame
@@ -55,10 +67,15 @@ void ADSDreamCrystal::DestroyCrystal()
 	bDestroyed = true;
 	CrystalState = ECrystalState::Destroyed;
 
+	if (UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>())
+	{
+		Progress->MarkCrystalDestroyed(StageId, UDSProgressSubsystem::MakePersistentId(this));
+	}
+
 	ADSGameState* GameState = GetWorld()->GetGameState<ADSGameState>();
 	if (GameState)
 	{
-		GameState->OnCrystalDestroyed();
+		GameState->OnCrystalDestroyed(StageId);
 	}
 
 	// FX

@@ -4,7 +4,7 @@
 #include "Animation/AnimNotify/DSAnimNotifyState_Melee.h"
 #include "Character/Enemy/DSEnemyMelee.h"
 
-void UDSAnimNotifyState_Melee::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration)
+void UDSAnimNotifyState_Melee::NotifyBegin(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference)
 {
 	if (MeshComp && MeshComp->GetOwner())
 	{
@@ -17,7 +17,7 @@ void UDSAnimNotifyState_Melee::NotifyBegin(USkeletalMeshComponent* MeshComp, UAn
 	}
 }
 
-void UDSAnimNotifyState_Melee::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float FrameDeltaTime)
+void UDSAnimNotifyState_Melee::NotifyTick(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, float TotalDuration, const FAnimNotifyEventReference& EventReference)
 {
 	if (MeshComp && MeshComp->GetOwner())
 	{
@@ -29,7 +29,7 @@ void UDSAnimNotifyState_Melee::NotifyTick(USkeletalMeshComponent* MeshComp, UAni
 	}
 }
 
-void UDSAnimNotifyState_Melee::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation)
+void UDSAnimNotifyState_Melee::NotifyEnd(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference)
 {
 	if (MeshComp && MeshComp->GetOwner())
 	{

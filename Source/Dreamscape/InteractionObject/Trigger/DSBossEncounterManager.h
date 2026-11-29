@@ -7,6 +7,8 @@
 #include "Types/DSBossEncounterState.h"
 #include "DSBossEncounterManager.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnBossEncounterReset);
+
 UCLASS()
 class DREAMSCAPE_API ADSBossEncounterManager : public AActor
 {
@@ -19,6 +21,15 @@ public:
 	UFUNCTION()
 	void StartEncounter();
 
+	// 보스전 도중 플레이어가 죽으면 GameMode가 호출
+	// 시작 전(Idle), 클리어(Finished)면 무시
+	// 클리어한 보스는 유지
+	void ResetEncounter();
+
+	// 트리거, BP 연출(음악 정지 등)이 구독
+	UPROPERTY(BlueprintAssignable, Category = "Boss Encounter")
+	FOnBossEncounterReset OnEncounterReset;
+
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
@@ -29,7 +40,7 @@ protected:
 
 	// 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss Encounter")
-	TArray<AActor*> InteractionTargets;
+	TArray<TSoftObjectPtr<AActor>> InteractionTargets;
 
 	void CloseDoors();
 	void OnDoorsClosed();
@@ -48,6 +59,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss Encounter|Camera")
 	TObjectPtr<class ADSCameraDirector> BossIntroCameraDirector;
 
+	UPROPERTY()
 	TObjectPtr<class ADSBossCharacterBase> SpawnedBoss;
 
 	void SpawnBoss();

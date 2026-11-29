@@ -4,20 +4,51 @@
 #include "Components/PlayerStateBase/DSPlayerState_SubAttack.h"
 #include "Components/DSPlayerFSMComponent.h"
 #include "Character/DSCharacterPlayer.h"
+#include "Components/DSPlayerSubAbilityComponent.h"
 
 void UDSPlayerState_SubAttack::Enter()
 {
 	UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerState_SubAttack] SubAttack State Entered"));
 
-	// 향후 서브 공격 충전 로직을 구현할 예정
+	// 서브 공격 충전 로직
+	if (!PlayerCharacter || !OwnerFSMComponent)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerState_SubAttack] PlayerCharacter or OwnerFSMComponent is null"));
+		return;
+	}
+
+	// 충전 시작
+	UDSPlayerSubAbilityComponent* SubAbilityComponent = PlayerCharacter->GetSubAbilityComponent();
+	if (SubAbilityComponent)
+	{
+		SubAbilityComponent->BeginCharge();
+	}
+
+	// 충전이 시작되지 않았으면 상태에 남아있지 않아도 됨
+	// Idle로 바꾸지 않으면 SubAttack 상태에 갇힘
+	// 이벤트(OnSubAbilityEnded)가 오지 않으므로 여기서 직접 돌려보냄
+	if(!SubAbilityComponent || !SubAbilityComponent->IsCharging())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerState_SubAttack] 충전 시작 실패, Idle로 상태 전환"));
+		OwnerFSMComponent->ChangeState(EPlayerStateType::EPS_Idle);
+	}
 }
 
 void UDSPlayerState_SubAttack::Exit()
 {
 	UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerState_SubAttack] SubAttack State Exited"));
 
-	// 향후 충전 취소
+	// 충전 취소
 	// 피격 등으로 상태가 끊길 때 충전 타이머 정리
+	// 회복 타이머는 피격으로 끊겨도 건드리지 않음
+	if (PlayerCharacter)
+	{
+		UDSPlayerSubAbilityComponent* SubAbilityComponent = PlayerCharacter->GetSubAbilityComponent();
+		if (SubAbilityComponent)
+		{
+			SubAbilityComponent->CancelCharge();
+		}
+	}
 }
 
 void UDSPlayerState_SubAttack::OnSubAttackReleased()
@@ -28,10 +59,23 @@ void UDSPlayerState_SubAttack::OnSubAttackReleased()
 		return;
 	}
 
-	// 발동 방향 -> 마우스 버튼을 뗀 커서 방향
-	PlayerCharacter->RotateCharacterToMouseCursor();
+	UDSPlayerSubAbilityComponent* SubAbilityComponent = PlayerCharacter->GetSubAbilityComponent();
+	if (!SubAbilityComponent)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerState_SubAttack] SubAbilityComponent is null"));
+		return;
+	}
 
-	// Release()
+	// 충전이 덜 되어서 취소되는 경우는 안되게
+	if (SubAbilityComponent->IsChargingComplete())
+	{
+		// 발동 방향 -> 마우스 버튼을 뗀 커서 방향
+		PlayerCharacter->RotateCharacterToMouseCursor();
+	}
+
+	// 반드시 마지막 부분에서 호출
+	// Release()가 OnSubAbilityEnded를 호출하면, 그 자리에서 Idle로 전환되어 탈출할 수 있으므로 뒤에 코드를 적지 않음.
+	SubAbilityComponent->Release();
 }
 
 void UDSPlayerState_SubAttack::OnSubAttackEnded()

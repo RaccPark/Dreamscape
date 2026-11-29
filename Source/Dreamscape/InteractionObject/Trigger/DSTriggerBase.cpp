@@ -23,20 +23,20 @@ void ADSTriggerBase::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	TriggerBox->OnComponentBeginOverlap.AddDynamic(this, &ADSTriggerBase::OnOverlapBegin);
+	TriggerBox->OnComponentBeginOverlap.AddUniqueDynamic(this, &ADSTriggerBase::OnOverlapBegin);
 }
 
 void ADSTriggerBase::OnOverlapBegin(UPrimitiveComponent* OverlappedComp, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep, const FHitResult& SweepResult)
 {
-	if (bAlreadyTriggered)
-	{
-		UE_LOG(LogTemp, Log, TEXT("Trigger already activated, ignoring overlap with: %s"), *OtherActor->GetName());
-		return;
-	}
-
 	if (!OtherActor)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("Overlap with null actor, ignoring."));
+		return;
+	}
+
+	if (bAlreadyTriggered)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Trigger already activated, ignoring overlap with: %s"), *OtherActor->GetName());
 		return;
 	}
 
@@ -58,5 +58,10 @@ void ADSTriggerBase::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+}
+
+void ADSTriggerBase::ResetTrigger()
+{
+	bAlreadyTriggered = false;
 }
 

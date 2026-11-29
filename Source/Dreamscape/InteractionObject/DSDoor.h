@@ -21,6 +21,9 @@ protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
 
+	void InitializeOnce();
+	virtual void ActivateImmediate() override;
+
 	UPROPERTY(EditAnywhere)
 	TObjectPtr<class USceneComponent> Root;
 
@@ -29,6 +32,7 @@ protected:
 
 	bool bIsOpen;
 	bool bIsMoving;
+	bool bInitializedOnce;	// 룸 트랜지션 시 잠김 방지(갔다 돌아오면 작동이 이상함)
 
 	UPROPERTY(EditAnywhere)
 	FRotator ClosedRotation;
@@ -52,5 +56,6 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	virtual void Activate() override;
+	virtual void ResetActivation() override;
 
 };

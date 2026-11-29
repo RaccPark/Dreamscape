@@ -5,7 +5,7 @@
 #include "Interface/DSWeaponAttachInterface.h"
 #include "Character/Enemy/DSBoss01.h"
 
-void UDSAnimNotify_AttackEnd::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation)
+void UDSAnimNotify_AttackEnd::Notify(USkeletalMeshComponent* MeshComp, UAnimSequenceBase* Animation, const FAnimNotifyEventReference& EventReference)
 {
 	if (!MeshComp)
 	{

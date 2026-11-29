@@ -62,4 +62,8 @@ void UDSAnimInstance::OnOwnerDeath()
 void UDSAnimInstance::HandleStateChanged(EPlayerStateType NewState)
 {
 	CurrentState = NewState;
+
+	// 사망 포즈는 FSM 상태에서 파생
+	// 리스폰으로 Idle이 되면 자동으로 풀림
+	bIsDead = (NewState == EPlayerStateType::EPS_Death);
 }

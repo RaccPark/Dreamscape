@@ -23,7 +23,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Boss|Trigger")
 	TObjectPtr<class ADSBossEncounterManager> EncounterManager;
 	
-
 	UFUNCTION()
 	void HandleTriggered(AActor* TriggeringActor);
+
+	UFUNCTION()
+	void HandleEncounterReset();
 };

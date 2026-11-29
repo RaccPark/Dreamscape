@@ -25,7 +25,7 @@ void UDSVitalityComponent::Initialize(UDSCharacterStatsComponent* InStatsCompone
 	}
 
 	StatsComponent = InStatsComponent;
-	StatsComponent->OnStatsChanged.AddDynamic(this, &UDSVitalityComponent::RefreshMaxValues);
+	StatsComponent->OnStatsChanged.AddUniqueDynamic(this, &UDSVitalityComponent::RefreshMaxValues);
 
 	CachedMaxHealth = static_cast<float>(StatsComponent->GetMaxHealth());
 	CurrentHealth = CachedMaxHealth;
@@ -46,6 +46,12 @@ void UDSVitalityComponent::RefreshMaxValues()
 	CachedMaxHealth = static_cast<float>(StatsComponent->GetMaxHealth());
 	CurrentHealth = FMath::Clamp(CurrentHealth, 0.0f, CachedMaxHealth);
 
+	OnHealthChanged.Broadcast(CurrentHealth, CachedMaxHealth);
+}
+
+void UDSVitalityComponent::SetCurrentHealth(float NewHealth)
+{
+	CurrentHealth = FMath::Clamp(NewHealth, KINDA_SMALL_NUMBER, CachedMaxHealth);	// KINDA_SMALL_NUMBER로 0 시작 방지
 	OnHealthChanged.Broadcast(CurrentHealth, CachedMaxHealth);
 }
 

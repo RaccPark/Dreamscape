@@ -9,7 +9,8 @@
 
 // 체력이 바뀔 때마다. UI 갱신용
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnVitalityHealthChanged, float, NewHealth, float, MaxHealth);
-// 실제로 피해를 받았을 때(무적으로 무시된 경우는 발생하지 않는다)
+// 실제로 피해를 받았을 때
+// 무적으로 무시된 경우는 발생하지 않는다
 // DamageInfo.Amount는 SanitizeDamage를 거친 실제 차감량이다
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnVitalityDamaged, const FDSDamageInfo&, DamageInfo);
 // 경직 상태로 들어가야 할 때. 소유 캐릭터가 받아 상태 머신에 넘긴다.
@@ -18,16 +19,14 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnVitalityStaggered);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnVitalityDeath);
 
 /**
- * 플레이어와 적이 공유하는 체력·피격 컴포넌트.
+ * 플레이어와 적이 공유하는 체력, 피격 컴포넌트
  *
- * 수치와 이벤트만 담당한다. 상태 전이는 하지 않는다 —
+ * 수치와 이벤트만 담당한다. 상태 전이는 하지 않는다
  * 소유 캐릭터가 이 컴포넌트의 이벤트를 받아 자기 상태 머신에 넘기는 방식으로 유지한다.
  *
  * 최대 체력은 UDSCharacterStatsComponent가 소유하며 여기서는 캐시만 한다.
  *
- * 무적은 이 컴포넌트가 스스로 켜지 않는다. 상태 클래스가 SetInvincible()로 켜고 끈다 —
- * 그래서 "플레이어는 구르기·경직 중 무적, 적은 경직 중에도 피해를 받는다"는
- * 기획서의 상반된 규칙이 컴포넌트를 가르지 않고도 갈린다.
+ * 무적은 이 컴포넌트가 스스로 켜지 않는다. 상태 클래스가 SetInvincible()로 켜고 끔
  */
 UCLASS(ClassGroup = (Custom), meta = (BlueprintSpawnableComponent))
 class DREAMSCAPE_API UDSVitalityComponent : public UActorComponent
@@ -78,13 +77,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Vitality")
 	float GetMaxHealth() const { return CachedMaxHealth; }
 
+	// 레벨 전환으로 가져온 체력을 복원
+	void SetCurrentHealth(float NewHealth);
+
 protected:
 	/**
-	 * 들어온 피해량을 이 캐릭터의 단위로 맞춘다.
-	 * 기본 구현은 그대로 반환한다 — 적 캐릭터는 실수 피해를 그대로 받는다.
-	 * 플레이어는 UDSPlayerVitalityComponent가 정수로 반올림하도록 오버라이드한다.
+	 * 들어온 피해량을 이 캐릭터의 단위로 맞춤
+	 * 기본 구현은 그대로 반환한다 - 적 캐릭터는 실수 피해를 그대로 받음
+	 * 플레이어는 UDSPlayerVitalityComponent가 정수로 반올림하도록 오버라이드
 	 *
-	 * 정수/실수 규칙이 갈리는 유일한 지점이다.
+	 * 정수/실수 규칙이 갈리는 유일한 지점
 	 */
 	virtual float SanitizeDamage(float RawDamage) const;
 

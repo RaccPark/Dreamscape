@@ -17,6 +17,11 @@ ADSBoss01::ADSBoss01()
 {
 	bUseControllerRotationYaw = false;
 	GetCharacterMovement()->bOrientRotationToMovement = true;
+
+	bCanChaseAcrossRooms = false;
+
+	// 보스 처치 상태는 리스폰해도 유지
+	bResetOnPlayerRespawn = false;
 }
 
 void ADSBoss01::BeginPlay()
@@ -35,6 +40,18 @@ void ADSBoss01::BeginPlay()
 	}
 
 	OnBossLandingFinishedDelegate.AddDynamic(this, &ADSBoss01::StartBossCombat);
+}
+
+void ADSBoss01::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// 무기 정리
+	if (EquippedWeapon)
+	{
+		EquippedWeapon->Destroy();
+		EquippedWeapon = nullptr;
+	}
+
+	Super::EndPlay(EndPlayReason);
 }
 
 void ADSBoss01::Tick(float DeltaTime)
