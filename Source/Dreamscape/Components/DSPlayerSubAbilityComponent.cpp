@@ -24,6 +24,8 @@ UDSPlayerSubAbilityComponent::UDSPlayerSubAbilityComponent()
 	SubAbilitySlots.SetNum(SubAbilitySlotCount);
 	SelectedSlotIndex = 0;
 
+	ArrowAbilityXOffset = 50.f;
+
 	bIsCharging = false;
 	bIsChargingComplete = false;
 	bIsRecovering = false;
@@ -252,7 +254,7 @@ void UDSPlayerSubAbilityComponent::ActivateArrow(const UDSSubAbilityData* Data)
 
 	// 캐릭터 정면으로 캡슐 바깥에서 생성
 	const FVector Forward = OwnerCharacter->GetActorForwardVector();
-	const float SpawnDistance = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleRadius() + 10.0f; // 캡슐 반지름 + 여유 거리
+	const float SpawnDistance = OwnerCharacter->GetCapsuleComponent()->GetScaledCapsuleRadius() + ArrowAbilityXOffset; // 캡슐 반지름 + 여유 거리
 	const FTransform SpawnTransform(Forward.Rotation(), OwnerCharacter->GetActorLocation() + Forward * SpawnDistance);
 
 	ADSSubAbilityProjectile* Projectile = World->SpawnActorDeferred<ADSSubAbilityProjectile>(Data->ProjectileClass, SpawnTransform, OwnerCharacter, OwnerCharacter, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
