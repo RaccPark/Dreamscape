@@ -26,6 +26,7 @@
 #include "Components/DSPlayerVitalityComponent.h"
 #include "Components/DSPlayerCombatComponent.h"
 #include "Components/DSPlayerSubAbilityComponent.h"
+#include "Components/DSHitboxComponent.h"
 
 #include "Animation/AnimMontage.h"
 
@@ -1015,6 +1016,12 @@ void ADSCharacterPlayer::DSWeaponTrace(int32 bEnabled)
 
 	CombatComponent->SetDrawWeaponTrace(bEnabled != 0);
 	UE_LOG(LogTemp, Warning, TEXT("[DSWeaponTrace] 무기 트레이스 드로우 %s"), bEnabled != 0 ? TEXT("ON") : TEXT("OFF"));
+}
+
+void ADSCharacterPlayer::DSHitbox(int32 bEnabled)
+{
+	UDSHitboxComponent::SetDrawDebug(bEnabled != 0);
+	UE_LOG(LogTemp, Warning, TEXT("[DSHitbox] 보스 공격 범위 드로우 %s"), bEnabled != 0 ? TEXT("ON") : TEXT("OFF"));
 }
 
 void ADSCharacterPlayer::DSSubAbility()
