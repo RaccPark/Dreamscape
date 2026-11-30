@@ -24,12 +24,12 @@ void UDSAnimInstance::NativeInitializeAnimation()
 		CharacterMovementComponent = Owner->GetCharacterMovement();
 		if (UDSVitalityComponent* VitalityComponent = Owner->GetVitalityComponent())
 		{
-			VitalityComponent->OnDeath.AddDynamic(this, &UDSAnimInstance::OnOwnerDeath);
+			VitalityComponent->OnDeath.AddUniqueDynamic(this, &UDSAnimInstance::OnOwnerDeath);
 		}
 		UDSPlayerFSMComponent* PlayerFSMComponent = Owner->GetPlayerFSMComponent();
 		if (PlayerFSMComponent)
 		{
-			PlayerFSMComponent->OnStateChangedDelegate.AddDynamic(this, &UDSAnimInstance::HandleStateChanged);
+			PlayerFSMComponent->OnStateChangedDelegate.AddUniqueDynamic(this, &UDSAnimInstance::HandleStateChanged);
 		}
 	}
 }

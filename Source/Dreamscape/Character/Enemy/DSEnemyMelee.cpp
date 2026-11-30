@@ -146,6 +146,12 @@ void ADSEnemyMelee::PerformMeleeTrace()
 		for (const FHitResult& Hit : HitResults)
 		{
 			AActor* HitActor = Hit.GetActor();
+			// 적 공격은 플레이어만 맞힌다
+			const APawn* HitPawn = Cast<APawn>(HitActor);
+			if (!HitPawn || !HitPawn->IsPlayerControlled())
+			{
+				continue;
+			}
 
 			if (HitActor && !HitActors.Contains(HitActor))
 			{
