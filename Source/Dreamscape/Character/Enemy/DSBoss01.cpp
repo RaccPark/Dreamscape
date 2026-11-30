@@ -6,7 +6,9 @@
 #include "Controller/DSBossAIController.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+
 #include "Components/CapsuleComponent.h"
+#include "Components/DSHitboxComponent.h"
 
 #include "Weapon/Data/DSWeaponItemData.h"
 #include "Weapon/DSSwordWeapon.h"
@@ -37,6 +39,11 @@ void ADSBoss01::BeginPlay()
 	if (WeaponData)
 	{
 		AttachWeaponBySocket(Boss01Socket::IdleSocket);
+
+		if (HitboxComponent)
+		{
+			HitboxComponent->SetBaseDamage(WeaponData->DamageAmount);
+		}
 	}
 
 	OnBossLandingFinishedDelegate.AddDynamic(this, &ADSBoss01::StartBossCombat);
@@ -194,6 +201,12 @@ void ADSBoss01::StartBossCombat()
 
 void ADSBoss01::OnDeath()
 {
+	// 공격 몽타주가 남아 있어도 사망 후에는 범위가 뜨거나 맞지 않게
+	if (HitboxComponent)
+	{
+		HitboxComponent->SetHitboxEnabled(false);
+	}
+
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 

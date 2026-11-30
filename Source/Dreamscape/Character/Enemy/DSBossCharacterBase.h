@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Character/Enemy/DSEnemyCharacterBase.h"
+#include "Components/DSHitboxComponent.h"
 #include "DSBossCharacterBase.generated.h"
 
 /**
@@ -17,8 +18,15 @@ class DREAMSCAPE_API ADSBossCharacterBase : public ADSEnemyCharacterBase
 	GENERATED_BODY()
 
 public:
-	// 보스는 넉백되지 않는다. 넉백을 지운 사본으로 베이스를 부른다.
+	ADSBossCharacterBase();
+
 	virtual void ApplyDamage(const FDSDamageInfo& DamageInfo) override;
 
 	FOnBossLandingFinished OnBossLandingFinishedDelegate;
+
+	class UDSHitboxComponent* GetHitboxComponent() const { return HitboxComponent; }
+
+protected:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Hitbox")
+	TObjectPtr<class UDSHitboxComponent> HitboxComponent;
 };

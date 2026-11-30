@@ -94,6 +94,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "SubAbility")
 	int32 SelectedSlotIndex;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "SubAbility|Arrow")
+	float ArrowAbilityXOffset;
+
 	UPROPERTY()
 	TObjectPtr<class ADSCharacterPlayer> OwnerCharacter;
 

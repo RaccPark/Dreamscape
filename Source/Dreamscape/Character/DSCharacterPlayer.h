@@ -359,6 +359,10 @@ public:
 	UFUNCTION(Exec)
 	void DSWeaponTrace(int32 bEnabled = 1);
 
+	// 보스 공격 범위 디버그 드로우 토글 (경고 노랑, 판정 빨강, 맞힘 회색)
+	UFUNCTION(Exec)
+	void DSHitbox(int32 bEnabled = 1);
+
 	// 보조 능력 선택 슬롯, 데이터 수치, 최종 피해, 충전/회복 상태 로그 출력
 	UFUNCTION(Exec)
 	void DSSubAbility();
