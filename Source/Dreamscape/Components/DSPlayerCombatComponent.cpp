@@ -511,6 +511,31 @@ void UDSPlayerCombatComponent::SetDrawWeaponTrace(bool bEnabled)
 	}
 }
 
+void UDSPlayerCombatComponent::BeginWeaponTrail(int32 TrailId)
+{
+	if (!EquippedWeapon || !EquippedWeaponData)
+	{
+		return;
+	}
+
+	// 업그레이드로 배속이 오르면 칼이 빨라져 같은 Lifetime에도 꼬리가 길어짐
+	// 기준은 업그레이드 0
+	// 무기 자체 배속(AttackRate)은 Lifetime 튜닝에 이미 존재
+	const float LifetimeScale = EquippedWeaponData->Trail.bScaleLifetimeByAttackRate
+		? EquippedWeaponData->AttackRate / GetAttackPlayRate()
+		: 1.0f;
+
+	EquippedWeapon->BeginTrail(TrailId, LifetimeScale);
+}
+
+void UDSPlayerCombatComponent::EndWeaponTrail(int32 TrailId)
+{
+	if (EquippedWeapon)
+	{
+		EquippedWeapon->EndTrail(TrailId);
+	}
+}
+
 void UDSPlayerCombatComponent::ApplySubAbilityDamage(AActor* Target, const UDSSubAbilityData* SubAbilityData, const FVector& KnockbackDirection)
 {
 	IDSDamageableInterface* Damageable = Cast<IDSDamageableInterface>(Target);
