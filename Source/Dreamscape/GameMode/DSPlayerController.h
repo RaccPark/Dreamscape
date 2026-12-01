@@ -44,11 +44,26 @@ protected:
 	UPROPERTY()
 	TObjectPtr<class UDSPlayerHUDWidget> PlayerHUDWidget;
 
-	EPlayerInputMode CurrentInputMode;
+	UPROPERTY(EditAnywhere, Category = "UI")
+	TSubclassOf<class UDSMousePointerWidget> MousePointerWidgetClass;
+
+	UPROPERTY()
+	TObjectPtr<class UDSMousePointerWidget> MousePointerWidget;
+
+	// 커스텀 포인터 사용 여부
+	// BP_PlayerController에서 편집
+	UPROPERTY(EditAnywhere, Category = "UI")
+	bool bUseMousePointer = true;
+
+	EPlayerInputMode CurrentInputMode = EPlayerInputMode::Gameplay;
 
 	void ApplyGameplayMode();
 	void ApplyCinematicMode();
 	void ApplyUIMode();
+
+	// 커서 표시와 Slate 입력 모드를 모드별로 결정하는 유일한 곳
+	// 다른 클래스는 bShowMouseCursor / SetInputMode를 직접 건드리지 않는다
+	void ApplyCursorForMode(EPlayerInputMode Mode);
 
 protected:
 	void SetupInputComponent() override;
@@ -63,5 +78,10 @@ public:
 	void ChangeInputMode(EPlayerInputMode NewInputMode);
 
 	EPlayerInputMode GetCurrentInputMode() const;
+
+	// PIE 콘솔
+	// DSPointer 0 or 1
+	UFUNCTION(Exec)
+	void DSPointer(int32 bEnable);
 
 };
