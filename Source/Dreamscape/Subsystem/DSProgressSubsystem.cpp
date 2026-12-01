@@ -35,6 +35,20 @@ bool UDSProgressSubsystem::ConsumeArrivalFade()
 	return bPending;
 }
 
+void UDSProgressSubsystem::ResetProgress()
+{
+	CarriedPlayerState = FDSCarriedPlayerState();
+	bHasCarriedPlayerState = false;
+
+	CrystalProgress.Empty();
+	DefeatedBossIds.Empty();
+
+	PendingEntryTag = NAME_None;
+	bArrivalFadePending = false;
+
+	UE_LOG(LogTemp, Log, TEXT("[UDSProgressSubsystem] ResetProgress"));
+}
+
 FString UDSProgressSubsystem::MakePersistentId(const AActor* Actor)
 {
 	if (!Actor)
