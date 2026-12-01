@@ -56,6 +56,10 @@ public:
 	void SetArrivalFadePending() { bArrivalFadePending = true; };
 	bool ConsumeArrivalFade();
 
+	// 새 게임 시작 시 (메인 메뉴 Start) 모든 진행 상태를 지운다
+	// 도착 페이드 플래그·입구 태그도 지우므로 그 설정보다 먼저 호출할 것
+	void ResetProgress();
+
 	// 레벨에 배치된 액터의 ID
 	// 레벨 + 액터 이름
 	static FString MakePersistentId(const AActor* Actor);
