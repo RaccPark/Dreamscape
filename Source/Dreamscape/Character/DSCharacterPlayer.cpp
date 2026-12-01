@@ -21,12 +21,14 @@
 #include "Components/DSCameraPeekComponent.h"
 #include "Components/DSPlayerFSMComponent.h"
 #include "Components/PlayerStateBase/DSPlayerStateBase.h"
-
 #include "Components/DSPlayerStatsComponent.h"
 #include "Components/DSPlayerVitalityComponent.h"
 #include "Components/DSPlayerCombatComponent.h"
 #include "Components/DSPlayerSubAbilityComponent.h"
 #include "Components/DSHitboxComponent.h"
+#include "Components/DSHitFlashComponent.h"
+#include "Components/DSScreenEffectComponent.h"
+#include "Subsystem/DSHitStopSubsystem.h"
 
 #include "Animation/AnimMontage.h"
 
@@ -36,7 +38,6 @@
 #include "Weapon/DSSubAbilityProjectile.h"
 
 #include "Components/DSInventoryComponent.h"
-
 #include "Components/DSInteractionComponent.h"
 
 #include "Subsystem/DSTutorialSubsystem.h"
@@ -169,6 +170,12 @@ ADSCharacterPlayer::ADSCharacterPlayer()
 	// Player Interaction Component
 	InteractionComponent = CreateDefaultSubobject<UDSInteractionComponent>(TEXT("InteractionComponent"));
 	
+	// Player HitFlash Component
+	HitFlashComponent = CreateDefaultSubobject<UDSHitFlashComponent>(TEXT("HitFlashComponent"));
+
+	// Player ScreenEffect Component
+	ScreenEffectComponent = CreateDefaultSubobject<UDSScreenEffectComponent>(TEXT("ScreenEffectComponent"));
+
 	// Player Movement Settings
 	GetCharacterMovement()->BrakingDecelerationWalking = 2000.f;
 	GetCharacterMovement()->GravityScale = 1.6f;
@@ -188,8 +195,9 @@ void ADSCharacterPlayer::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
-	// 스탯 -> 체력 순서로 초기화한다. Vitality가 Stats의 최대치를 읽어가기 때문에 순서가 중요하다.
-	// BeginPlay가 아니라 여기여야 HUD 위젯이 붙기 전에 값이 확정된다.
+	// 스탯 -> 체력 순서로 초기화
+	// Vitality가 Stats의 최대치를 읽어감!
+	// BeginPlay가 아니라 여기서 해야 위젯이 붙기 전에 값이 확정
 	if (StatsComponent)
 	{
 		StatsComponent->InitializeStats();
@@ -205,20 +213,21 @@ void ADSCharacterPlayer::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// 체력 이벤트를 FSM으로 넘기는 배선. 컴포넌트가 FSM을 직접 부르지 않도록 캐릭터가 중재한다.
+	// 체력 이벤트를 FSM으로 넘기는 부분
+	// 컴포넌트가 FSM을 직접 부르지 않도록 캐릭터가 조절
 	if (PlayerVitalityComponent)
 	{
 		PlayerVitalityComponent->OnStaggered.AddDynamic(this, &ADSCharacterPlayer::HandleStaggered);
 		PlayerVitalityComponent->OnDeath.AddDynamic(this, &ADSCharacterPlayer::HandleVitalityDeath);
 	}
 
-	// 업그레이드로 이동 속도가 바뀌면 다시 적용한다.
+	// 업그레이드로 이동 속도가 바뀌면 다시 적용
 	if (StatsComponent)
 	{
 		StatsComponent->OnStatsChanged.AddDynamic(this, &ADSCharacterPlayer::ApplyMoveSpeedFromStats);
 	}
 
-	// 공격 시퀀스(콤보 + 회복)가 끝나면 FSM에 알린다. 컴포넌트는 FSM을 직접 부르지 않는다.
+	// 공격 시퀀스(콤보 + 회복)가 끝나면 FSM에 알림
 	if (CombatComponent)
 	{
 		CombatComponent->OnAttackSequenceEnded.AddDynamic(this, &ADSCharacterPlayer::HandleAttackSequenceEnded);
@@ -656,6 +665,11 @@ UDSInteractionComponent* ADSCharacterPlayer::GetInteractionComponent() const
 	return InteractionComponent;
 }
 
+UDSScreenEffectComponent* ADSCharacterPlayer::GetScreenEffectComponent() const
+{
+	return ScreenEffectComponent;
+}
+
 void ADSCharacterPlayer::OnPausePressed(const FInputActionValue& Value)
 {
 	ADSPlayerController* PlayerController = Cast<ADSPlayerController>(GetController());
@@ -828,20 +842,23 @@ void ADSCharacterPlayer::RotateCharacterToMouseCursor()
 	}
 }
 
-void ADSCharacterPlayer::ApplyDamage(const FDSDamageInfo& DamageInfo)
+bool ADSCharacterPlayer::ApplyDamage(const FDSDamageInfo& DamageInfo)
 {
 	if (!PlayerVitalityComponent)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("[ADSCharacterPlayer] VitalityComponent is nullptr!"));
-		return;
+		return false;
 	}
 
-	// 경직·사망 전이는 PlayerVitalityComponent의 이벤트를 통해 일어난다.
-	// 무적(구르기 등)으로 피해가 무시되었으면 넉백도 적용하지 않는다.
-	if (PlayerVitalityComponent->ApplyDamage(DamageInfo) && DamageInfo.HasKnockback())
+	// 경직, 사망 전이는 PlayerVitalityComponent의 이벤트를 통해 일어남
+	// 무적(구르기 등)으로 피해가 무시되었으면 넉백도 적용하지 않음
+	const bool bApplied = PlayerVitalityComponent->ApplyDamage(DamageInfo);
+	if (bApplied && DamageInfo.HasKnockback())
 	{
 		LaunchCharacter(DamageInfo.KnockbackDirection * DamageInfo.KnockbackStrength, true, true);
 	}
+
+	return bApplied;
 }
 
 void ADSCharacterPlayer::DSVital()
@@ -1070,6 +1087,28 @@ void ADSCharacterPlayer::DSSubAbility()
 		SubAbilityComponent->GetChargeTime(),
 		SubAbilityComponent->GetRecoveryTime()
 	);
+}
+
+void ADSCharacterPlayer::DSShake(float Scale)
+{
+	UDSScreenEffectComponent::SetGlobalShakeScale(Scale);
+	UE_LOG(LogTemp, Warning, TEXT("[DSShake] 카메라 흔들림 배율 x%.2f"), UDSScreenEffectComponent::GetGlobalShakeScale());
+}
+
+void ADSCharacterPlayer::DSHitStop(int32 bEnabled)
+{
+	UDSScreenEffectComponent::SetHitStopEnabled(bEnabled != 0);
+
+	// 끄는 순간 진행 중인 정지가 남지 않게
+	if (bEnabled == 0)
+	{
+		if (UDSHitStopSubsystem* HitStop = GetWorld()->GetSubsystem<UDSHitStopSubsystem>())
+		{
+			HitStop->StopHitStop();
+		}
+	}
+
+	UE_LOG(LogTemp, Warning, TEXT("[DSHitStop] 히트스톱 %s"), bEnabled != 0 ? TEXT("ON") : TEXT("OFF"));
 }
 
 void ADSCharacterPlayer::Respawn(const FVector& Location, const FRotator& Rotation)

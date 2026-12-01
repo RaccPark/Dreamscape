@@ -28,9 +28,10 @@ public:
 	// 장착 시 무기 데이터를 받는다. 적 경로가 쓸 절대 피해를 여기서 복사한다.
 	virtual void InitializeWeapon(const class UDSWeaponItemData* WeaponData);
 
-// ==================================================
-// 판정 — 소켓 트레이스
-// ==================================================
+// ===
+// 판정 
+// 소켓 트레이스
+// ===
 public:
 	// 휘두르기 시작. 이번 스윙의 히트 목록을 비운다.
 	void StartAttackTrace();
@@ -46,6 +47,31 @@ public:
 
 	// 캡슐 트레이스 디버그 드로우 (DSWeaponTrace 콘솔 명령이 켠다)
 	void SetDrawTrace(bool bEnabled) { bDrawTrace = bEnabled; }
+
+// ===
+// 트레일
+// DS Weapon Trail 노티파이가 CombatComponent를 거쳐 켜고 끔
+// ===
+public:
+	// 이번 스윙의 트레일을 스폰한다. 이전 스윙 트레일은 페이드
+	// TrailId = 노티파이 인스턴스 ID
+	// LifetimeScale = 공격 속도 보정 (1 = 보정 없음)
+	void BeginTrail(int32 TrailId, float LifetimeScale);
+
+	// TrailId가 현재 트레일과 같을 때만 끔
+	// 남은 꼬리는 Lifetime 동안 사라짐
+	void EndTrail(int32 TrailId);
+
+protected:
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	// 트레일 설정은 복사하지 않고 스윙마다 여기서 읽음
+	UPROPERTY()
+	TObjectPtr<const class UDSWeaponItemData> WeaponItemData;
+
+	// 풀에서 빌린 컴포넌트라 이 무기가 소유하지 않음
+	TWeakObjectPtr<class UNiagaraComponent> ActiveTrail;
+	int32 ActiveTrailId;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)

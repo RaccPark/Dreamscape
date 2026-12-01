@@ -184,6 +184,15 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<class UDSPlayerSubAbilityComponent> SubAbilityComponent;
 
+	// 피격 반짝임
+	// Vitality의 OnDamaged를 셀프 구독
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UDSHitFlashComponent> HitFlashComponent;
+
+	// 화면 연출 (카메라 흔들림, 피격 비네팅)
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Player, Meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UDSScreenEffectComponent> ScreenEffectComponent;
+
 	// Inventory Component
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = Inventory, Meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<class UDSInventoryComponent> InventoryComponent;
@@ -197,12 +206,8 @@ public:
 
 	class USpringArmComponent* GetCameraBoom() const;
 
-	/**
-	 * 화면 기준 "앞"의 월드 Yaw.
-	 * 이동 입력과 카메라 연출이 같은 값을 보도록 하는 단일 기준점이다.
-	 * 스프링암의 bUsePawnControlRotation / bInherit* 설정을 엔진 API가 반영해 주므로
-	 * 데이터 에셋에서 플래그를 바꿔도 이동 기준이 따라온다.
-	 */
+	 // 화면 기준 앞의 월드 Yaw
+	 // 이동 입력과 카메라 연출이 같은 값을 보도록 하는 단일 기준점
 	UFUNCTION(BlueprintPure, Category = "Camera")
 	float GetCameraYaw() const;
 
@@ -233,6 +238,8 @@ public:
 
 	class UDSInteractionComponent* GetInteractionComponent() const;
 
+	class UDSScreenEffectComponent* GetScreenEffectComponent() const;
+
 // Animation Montage Section
 protected:
 	
@@ -250,7 +257,8 @@ public:
 public:
 	void Move(const struct FInputActionValue& Value);
 
-	// 공격 시작 시 마우스 커서 방향으로 즉시 회전. SwordAttack 상태가 부른다.
+	// 공격 시작 시 마우스 커서 방향으로 즉시 회전
+	// SwordAttack 상태가 부름
 	void RotateCharacterToMouseCursor();
 
 	virtual void OnDeath() override;
@@ -259,15 +267,15 @@ public:
 // ==================================================
 // Attack Trace Interface Section
 // ==================================================
-// UDSAnimNotifyState_Attack이 소유 액터를 이 인터페이스로 캐스팅하므로 캐릭터가 받는다.
-// 실제 판정은 CombatComponent에 위임한다.
+// UDSAnimNotifyState_Attack이 소유 액터를 이 인터페이스로 캐스팅하므로 캐릭터가 받음
+// 실제 판정은 CombatComponent에 위임
 public:
 	virtual void StartAttackTrace() override;
 	virtual void PerformAttackTrace() override;
 	virtual void EndAttackTrace() override;
 
 protected:
-	// CombatComponent의 공격 시퀀스 종료 이벤트를 FSM으로 넘긴다.
+	// CombatComponent의 공격 시퀀스 종료 이벤트를 FSM으로 넘김
 	UFUNCTION()
 	void HandleAttackSequenceEnded();
 
@@ -280,11 +288,11 @@ protected:
 // ==================================================
 public:
 	// Interface
-	virtual void ApplyDamage(const FDSDamageInfo& DamageInfo) override;
+	virtual bool ApplyDamage(const FDSDamageInfo& DamageInfo) override;
 
 protected:
-	// VitalityComponent의 이벤트를 FSM으로 넘기는 중계 지점.
-	// 컴포넌트가 FSM을 직접 부르지 않도록 캐릭터가 중재한다.
+	// VitalityComponent의 이벤트를 FSM으로 넘기는 중계 지점
+	// 컴포넌트가 FSM을 직접 부르지 않도록 캐릭터가 중재
 	UFUNCTION()
 	void HandleStaggered();
 
@@ -314,16 +322,21 @@ public:
 // Camera Tuning Section (PIE 콘솔 전용)
 // ==================================================
 public:
-	// DSCam <FOV> <ArmLength>: 0 이하 인자는 현재 값 유지. 적용 후 화면 가로 폭을 로그로 출력
+	// DSCam <FOV> <ArmLength>
+	// 0 이하 인자는 현재 값 유지
+	// 적용 후 화면 가로 폭을 로그로 출력
 	UFUNCTION(Exec)
 	void DSCam(float NewFOV = 0.0f, float NewArmLength = 0.0f);
 
-	// DSCamYaw <Yaw>: 카메라를 해당 월드 Yaw로 회전 (절대값)
+	// DSCamYaw <Yaw>
+	// 카메라를 해당 월드 Yaw로 회전 (절대값)
 	UFUNCTION(Exec)
 	void DSCamYaw(float NewYaw);
 
-	// DSCamRotate <DeltaYaw>: 현재 각도에서 상대 회전. 인자를 생략하면 90도씩 돈다.
-	// 카메라가 회전해도 이동이 계속 화면 기준 앞으로 가는지 검증하는 용도.
+	// DSCamRotate <DeltaYaw>
+	// 현재 각도에서 상대 회전
+	// 인자를 생략하면 90도씩 회전
+	// 카메라가 회전해도 이동이 계속 화면 기준 앞으로 가는지 검증하는 용도
 	UFUNCTION(Exec)
 	void DSCamRotate(float DeltaYaw = 90.0f);
 
@@ -331,19 +344,21 @@ public:
 // Stat / Vitality Tuning Section (PIE 콘솔 전용)
 // ==================================================
 public:
-	// DSVital: 현재 체력·스테미나·무적 여부와 파생 스탯을 로그로 출력
+	// DSVital: 현재 체력, 스테미나, 무적 여부와 파생 스탯을 로그로 출력
 	UFUNCTION(Exec)
 	void DSVital();
 
-	// DSDamage <Amount>: 자기 자신에게 피해를 준다. 무적 판정과 경직 전이를 그대로 탄다.
+	// DSDamage <Amount>: 자기 자신에게 피해를 줌
 	UFUNCTION(Exec)
 	void DSDamage(float Amount = 1.0f);
 
-	// DSStamina <Amount>: 스테미나를 소모한다. 자동 회복 확인용
+	// DSStamina <Amount>: 스테미나를 소모
+	// 자동 회복 확인용
 	UFUNCTION(Exec)
 	void DSStamina(float Amount = 1.0f);
 
-	// DSUpgrade <Attack|SubAttack|Speed|Mobility> <포인트>: 업그레이드 포인트를 올린다
+	// DSUpgrade <Attack|SubAttack|Speed|Mobility> <포인트>
+	// 업그레이드 포인트를 올림
 	UFUNCTION(Exec)
 	void DSUpgrade(const FString& StatName, int32 Amount = 1);
 
@@ -359,13 +374,24 @@ public:
 	UFUNCTION(Exec)
 	void DSWeaponTrace(int32 bEnabled = 1);
 
-	// 보스 공격 범위 디버그 드로우 토글 (경고 노랑, 판정 빨강, 맞힘 회색)
+	// 보스 공격 범위 디버그 드로우 토글
+	// 경고 노랑, 판정 빨강, 맞힘 회색
 	UFUNCTION(Exec)
 	void DSHitbox(int32 bEnabled = 1);
 
 	// 보조 능력 선택 슬롯, 데이터 수치, 최종 피해, 충전/회복 상태 로그 출력
 	UFUNCTION(Exec)
 	void DSSubAbility();
+
+	// 카메라 흔들림 전역 배율
+	// 0 = 끔, 1 = 기본
+	UFUNCTION(Exec)
+	void DSShake(float Scale = 1.0f);
+
+	// 히트스톱 토글
+	// 0 = 끔
+	UFUNCTION(Exec)
+	void DSHitStop(int32 bEnabled = 1);
 
 // ===
 // 리스폰 관련

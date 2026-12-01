@@ -43,7 +43,7 @@ public:
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
-	virtual void ApplyDamage(const FDSDamageInfo& DamageInfo) override;
+	virtual bool ApplyDamage(const FDSDamageInfo& DamageInfo) override;
 
 private:
 	void DestroyCrystal();

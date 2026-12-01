@@ -20,7 +20,7 @@ class DREAMSCAPE_API ADSBossCharacterBase : public ADSEnemyCharacterBase
 public:
 	ADSBossCharacterBase();
 
-	virtual void ApplyDamage(const FDSDamageInfo& DamageInfo) override;
+	virtual bool ApplyDamage(const FDSDamageInfo& DamageInfo) override;
 
 	FOnBossLandingFinished OnBossLandingFinishedDelegate;
 

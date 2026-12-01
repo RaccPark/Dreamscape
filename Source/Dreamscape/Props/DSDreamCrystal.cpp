@@ -45,20 +45,22 @@ void ADSDreamCrystal::Tick(float DeltaTime)
 
 }
 
-void ADSDreamCrystal::ApplyDamage(const FDSDamageInfo& DamageInfo)
+bool ADSDreamCrystal::ApplyDamage(const FDSDamageInfo& DamageInfo)
 {
-	// 크리스탈은 피해량·종류·넉백과 무관하게 한 대에 부서진다
+	// 크리스탈은 피해량, 종류, 넉백과 무관하게 한 대에 파괴
 	if (bDestroyed)
 	{
-		return;
+		return false;
 	}
 
+	// 잠긴 수정은 부서지지 않지만 단단한 것을 친 것으로 -> 적중 흔들림
 	if (CrystalState == ECrystalState::Locked)
 	{
-		return;
+		return true;
 	}
 
 	DestroyCrystal();
+	return true;
 }
 
 void ADSDreamCrystal::DestroyCrystal()

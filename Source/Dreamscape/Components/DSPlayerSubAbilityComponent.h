@@ -72,6 +72,9 @@ protected:
 
 	void HandleArrowHit(AActor* HitActor, const FVector& Direction, const class UDSSubAbilityData* Data);
 
+	// 플레이어의 화면 연출 컴포넌트 (흔들림, 히트스톱)
+	class UDSScreenEffectComponent* GetScreenEffect() const;
+
 	void StartRecovery();
 	void OnRecoveryComplete();
 
