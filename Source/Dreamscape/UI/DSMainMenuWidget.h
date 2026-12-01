@@ -15,6 +15,7 @@ class DREAMSCAPE_API UDSMainMenuWidget : public UUserWidget
 	GENERATED_BODY()
 
 protected:
+	virtual void NativePreConstruct() override;
 	virtual void NativeOnInitialized() override;
 	virtual void NativeTick(const FGeometry& MyGeometry, float InDeltaTime) override;
 
@@ -29,6 +30,17 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<class UDSMenuButtonWidget> ExitButton;
+
+	// 타이틀
+	// TitleTexture를 지정하면 이미지, 비우면 텍스트
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<class UTextBlock> TitleText;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<class UImage> TitleImage;
+
+	UPROPERTY(EditAnywhere, Category = "MainMenu|Title")
+	TObjectPtr<class UTexture2D> TitleTexture;
 
 	// 화면 전체를 덮는 검은 이미지
 	UPROPERTY(meta = (BindWidget))

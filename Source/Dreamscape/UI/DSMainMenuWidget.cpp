@@ -7,6 +7,31 @@
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Subsystem/DSProgressSubsystem.h"
+#include "Components/TextBlock.h"
+#include "Engine/Texture2D.h"
+
+void UDSMainMenuWidget::NativePreConstruct()
+{
+	Super::NativePreConstruct();
+
+	// 디자이너 미리보기에서도 바로 전환
+	const bool bUseImage = (TitleTexture != nullptr);
+
+	if (TitleImage)
+	{
+		if (bUseImage)
+		{
+			// 크기는 브러시가 아니라 레이아웃이 결정
+			TitleImage->SetBrushFromTexture(TitleTexture, false);
+		}
+		TitleImage->SetVisibility(bUseImage ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+
+	if (TitleText)
+	{
+		TitleText->SetVisibility(bUseImage ? ESlateVisibility::Collapsed : ESlateVisibility::HitTestInvisible);
+	}
+}
 
 void UDSMainMenuWidget::NativeOnInitialized()
 {
