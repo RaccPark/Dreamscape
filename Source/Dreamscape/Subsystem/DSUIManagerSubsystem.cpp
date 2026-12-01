@@ -60,10 +60,7 @@ void UDSUIManagerSubsystem::PauseGame()
 
 	UGameplayStatics::SetGamePaused(GetWorld(), true);
 
-	// 입력 UI로 변경
-	PlayerController->SetInputMode(FInputModeGameAndUI());
-	PlayerController->bShowMouseCursor = true;
-
+	// 커서, 입력 모드는 ADSPlayerController::ApplyCursorForMode에서 처리
 
 	bIsPaused = true;
 }
@@ -100,8 +97,6 @@ void UDSUIManagerSubsystem::ResumeGame()
 	PlayerController->ChangeInputMode(EPlayerInputMode::Gameplay);
 
 	UGameplayStatics::SetGamePaused(GetWorld(), false);
-
-	PlayerController->bShowMouseCursor = false;
 
 	bIsPaused = false;
 }

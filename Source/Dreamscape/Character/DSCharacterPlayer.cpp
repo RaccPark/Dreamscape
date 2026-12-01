@@ -241,10 +241,6 @@ void ADSCharacterPlayer::BeginPlay()
 	}
 
 	APlayerController* PlayerController = CastChecked<APlayerController>(GetController());
-	if (PlayerController)
-	{
-		PlayerController->SetShowMouseCursor(true);
-	}
 
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PlayerController->GetLocalPlayer()))
 	{

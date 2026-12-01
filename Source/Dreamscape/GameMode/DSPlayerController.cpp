@@ -13,6 +13,7 @@
 
 #include "UI/DSPlayerHUDWidget.h"
 #include "UI/DSResourceBarWidget.h"
+#include "UI/DSMousePointerWidget.h"
 
 void ADSPlayerController::BeginPlay()
 {
@@ -64,6 +65,22 @@ void ADSPlayerController::BeginPlay()
 			PlayerHUDWidget->AddToViewport();
 		}
 	}
+
+	// 인게임 마우스 포인터
+	// 표시 여부는 ApplyCursorForMode가 결정
+	if (MousePointerWidgetClass)
+	{
+		MousePointerWidget = CreateWidget<UDSMousePointerWidget>(this, MousePointerWidgetClass);
+		if (MousePointerWidget)
+		{
+			MousePointerWidget->AddToViewport(50);
+		}
+	}
+
+	// 시작 시점의 커서 상태를 확정
+	// ChangeInputMode는 같은 모드면 조기 반환하므로 직접 적용
+	// IMC는 SetCharacterControl가
+	ApplyCursorForMode(CurrentInputMode);
 }
 
 void ADSPlayerController::OnPossess(APawn* InPawn)
@@ -73,9 +90,7 @@ void ADSPlayerController::OnPossess(APawn* InPawn)
 
 void ADSPlayerController::ApplyGameplayMode()
 {
-	FInputModeGameOnly InputMode;
-	SetInputMode(InputMode);
-	SetShowMouseCursor(false);
+	ApplyCursorForMode(EPlayerInputMode::Gameplay);
 
 	ADSCharacterBase* CharacterPlayer = Cast<ADSCharacterBase>(GetPawn());
 	if (!CharacterPlayer)
@@ -103,6 +118,8 @@ void ADSPlayerController::ApplyGameplayMode()
 
 void ADSPlayerController::ApplyCinematicMode()
 {
+	ApplyCursorForMode(EPlayerInputMode::Cinematic);
+
 	ADSCharacterPlayer* CharacterPlayer = Cast<ADSCharacterPlayer>(GetPawn());
 	if (!CharacterPlayer)
 	{
@@ -118,19 +135,42 @@ void ADSPlayerController::ApplyCinematicMode()
 	Subsystem->RemoveMappingContext(CharacterPlayer->GetDefaultMappingContext());
 	Subsystem->RemoveMappingContext(PasueInputMappingContext);
 
-	SetShowMouseCursor(false);
-
-	FInputModeGameOnly InputMode;
-	Super::SetInputMode(InputMode);
-
 	CurrentInputMode = EPlayerInputMode::Cinematic;
 }
 
 void ADSPlayerController::ApplyUIMode()
 {
 	OnPausePressed();
+	ApplyCursorForMode(EPlayerInputMode::UI);
 
 	CurrentInputMode = EPlayerInputMode::UI;
+}
+
+void ADSPlayerController::ApplyCursorForMode(EPlayerInputMode Mode)
+{
+	switch (Mode)
+	{
+	case EPlayerInputMode::UI:
+		// 일시정지 메뉴: 윈도우 커서
+		SetInputMode(FInputModeGameAndUI());
+		SetShowMouseCursor(true);
+		break;
+
+	case EPlayerInputMode::Gameplay:
+	case EPlayerInputMode::Cinematic:
+		// 커서를 숨겨야 뷰포트가 마우스를 캡처해 카메라 피킹이 가능
+		SetInputMode(FInputModeGameOnly());
+		SetShowMouseCursor(false);
+		break;
+	}
+
+	// 커스텀 포인터는 Gameplay에서만
+	// 일시정지 = 윈도우 커서
+	// 시네마틱 = 둘 다 없음
+	if (MousePointerWidget)
+	{
+		MousePointerWidget->SetPointerEnabled(bUseMousePointer && Mode == EPlayerInputMode::Gameplay);
+	}
 }
 
 void ADSPlayerController::SetupInputComponent()
@@ -195,4 +235,14 @@ void ADSPlayerController::ChangeInputMode(EPlayerInputMode NewInputMode)
 EPlayerInputMode ADSPlayerController::GetCurrentInputMode() const
 {
 	return CurrentInputMode;
+}
+
+void ADSPlayerController::DSPointer(int32 bEnable)
+{
+	bUseMousePointer = (bEnable != 0);
+
+	// 표시 결정은 항상 ApplyCursorForMode 한 곳에서
+	ApplyCursorForMode(CurrentInputMode);
+
+	UE_LOG(LogTemp, Log, TEXT("[DSPointer] %s"), bUseMousePointer ? TEXT("On") : TEXT("Off"));
 }
