@@ -7,6 +7,7 @@
 #include "Components/DSPlayerStatsComponent.h"
 #include "Components/DSPlayerVitalityComponent.h"
 #include "Components/DSPlayerCombatComponent.h"
+#include "Components/DSScreenEffectComponent.h"
 
 #include "Components/CapsuleComponent.h"
 
@@ -268,21 +269,54 @@ void UDSPlayerSubAbilityComponent::ActivateArrow(const UDSSubAbilityData* Data)
 	Projectile->OnSubAbilityProjectileHit.AddUObject(this, &UDSPlayerSubAbilityComponent::HandleArrowHit, Data);
 	Projectile->FinishSpawning(SpawnTransform);
 
+	// 실제로 쏜 경우에만
+	if (UDSScreenEffectComponent* ScreenEffect = GetScreenEffect())
+	{
+		ScreenEffect->PlayCameraShake(Data->FireShake);
+	}
+
 	UE_LOG(LogTemp, Warning, TEXT("[UDSPlayerSubAbilityComponent] 화살 발동: %s"), *Data->GetName());
 }
 
 void UDSPlayerSubAbilityComponent::HandleArrowHit(AActor* HitActor, const FVector& Direction, const UDSSubAbilityData* Data)
 {
-	if (!IsValid(HitActor) || !Data || !IsValid(OwnerCharacter))
+	if (!Data || !IsValid(OwnerCharacter))
 	{
 		return;
 	}
 
-	// 피해는 CombatComponent에서 처리하도록 함
-	if (UDSPlayerCombatComponent* CombatComp = OwnerCharacter->GetCombatComponent())
+	// 받아들여지면 히트
+	// 벽, 바닥, 무적 대상 등은 미스
+	// 수명이 다해 사라지면 이 이벤트가 오지 않으므로 흔들지 않음
+	bool bAccepted = false;
+
+	if (IsValid(HitActor))
 	{
-		CombatComp->ApplySubAbilityDamage(HitActor, Data, Direction);
+		// 피해는 CombatComponent에서 처리하도록 함
+		if (UDSPlayerCombatComponent* CombatComp = OwnerCharacter->GetCombatComponent())
+		{
+			bAccepted = CombatComp->ApplySubAbilityDamage(HitActor, Data, Direction);
+		}
 	}
+
+	UDSScreenEffectComponent* ScreenEffect = GetScreenEffect();
+	if (!ScreenEffect)
+	{
+		return;
+	}
+
+	ScreenEffect->PlayCameraShake(bAccepted ? Data->HitShake : Data->MissShake);
+
+	// 히트스톱은 받아들여졌을 때만 (기본 꺼짐, DA에서 켬)
+	if (bAccepted)
+	{
+		ScreenEffect->PlayHitStop(Data->HitStop);
+	}
+}
+
+UDSScreenEffectComponent* UDSPlayerSubAbilityComponent::GetScreenEffect() const
+{
+	return IsValid(OwnerCharacter) ? OwnerCharacter->GetScreenEffectComponent() : nullptr;
 }
 
 void UDSPlayerSubAbilityComponent::StartRecovery()

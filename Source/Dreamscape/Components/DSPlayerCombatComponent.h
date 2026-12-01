@@ -154,7 +154,9 @@ public:
 // 닿은 대상만 여기로 넘김
 // ===
 public:
-	void ApplySubAbilityDamage(AActor* Target, const class UDSSubAbilityData* SubAbilityData, const FVector& KnockbackDirection);
+	// 대상이 공격을 받아들였으면 true
+	// 적중 흔들림, 히트스톱 기준
+	bool ApplySubAbilityDamage(AActor* Target, const class UDSSubAbilityData* SubAbilityData, const FVector& KnockbackDirection);
 
 // ==================================================
 // 이벤트
@@ -204,4 +206,8 @@ protected:
 	bool bComboWindowOpen;
 
 	bool bIsRecovering;
+
+	// 이번 판정 구간에 적중 흔들림을 이미 냈는지
+	// 적 여럿을 한 번에 베어도 흔들림은 1회
+	bool bHitShakePlayedThisSwing;
 };

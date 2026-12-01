@@ -16,6 +16,8 @@
 #include "Engine/World.h"
 #include "TimerManager.h"
 
+#include "Components/DSScreenEffectComponent.h"
+
 UDSPlayerCombatComponent::UDSPlayerCombatComponent()
 {
 	// 판정은 애님 노티파이가 틱마다 불러준다. 컴포넌트 자체 틱은 필요 없다.
@@ -27,6 +29,7 @@ UDSPlayerCombatComponent::UDSPlayerCombatComponent()
 	CurrentCombo = 0;
 	bComboWindowOpen = false;
 	bIsRecovering = false;
+	bHitShakePlayedThisSwing = false;
 }
 
 void UDSPlayerCombatComponent::BeginPlay()
@@ -445,6 +448,9 @@ void UDSPlayerCombatComponent::ComboCheck()
 
 void UDSPlayerCombatComponent::StartAttackTrace()
 {
+	// 새 판정 구간 = 새 스윙
+	bHitShakePlayedThisSwing = false;
+
 	if (EquippedWeapon)
 	{
 		EquippedWeapon->StartAttackTrace();
@@ -483,11 +489,24 @@ void UDSPlayerCombatComponent::PerformAttackTrace()
 			continue;
 		}
 
-		// 넉백은 무기 위치에서 대상 쪽으로. 수평·정규화는 SetKnockbackFrom이 한다
+		// 넉백은 무기 위치에서 대상 쪽으로
+		// 수평 및 정규화는 SetKnockbackFrom이 함
 		FDSDamageInfo DamageInfo(Damage, EDSDamageType::MainAttack, OwnerCharacter);
 		DamageInfo.SetKnockbackFrom(EquippedWeapon->GetActorLocation(), HitActor, KnockbackStrength);
 
-		Damageable->ApplyDamage(DamageInfo);
+		const bool bAccepted = Damageable->ApplyDamage(DamageInfo);
+
+		// 첫 대상에서만 쉐이크
+		if (bAccepted && !bHitShakePlayedThisSwing && EquippedWeaponData)
+		{
+			bHitShakePlayedThisSwing = true;
+
+			if (UDSScreenEffectComponent* ScreenEffect = OwnerCharacter->GetScreenEffectComponent())
+			{
+				ScreenEffect->PlayCameraShake(EquippedWeaponData->HitShake);
+				ScreenEffect->PlayHitStop(EquippedWeaponData->HitStop);
+			}
+		}
 
 		UE_LOG(LogTemp, Log, TEXT("[UDSPlayerCombatComponent] 히트: %s  피해 %.2f"), *HitActor->GetName(), Damage);
 	}
@@ -536,25 +555,29 @@ void UDSPlayerCombatComponent::EndWeaponTrail(int32 TrailId)
 	}
 }
 
-void UDSPlayerCombatComponent::ApplySubAbilityDamage(AActor* Target, const UDSSubAbilityData* SubAbilityData, const FVector& KnockbackDirection)
+bool UDSPlayerCombatComponent::ApplySubAbilityDamage(AActor* Target, const UDSSubAbilityData* SubAbilityData, const FVector& KnockbackDirection)
 {
 	IDSDamageableInterface* Damageable = Cast<IDSDamageableInterface>(Target);
 	if (!Damageable || !SubAbilityData)
 	{
-		return;
+		return false;
 	}
 
-	// 보조 공격은 폭발이 아니면 경직을 주지 않음.
-	// 피해 종류를 여기서 가른다.
+	// 보조 공격은 폭발이 아니면 경직을 주지 않음
+	// 피해 종류를 여기서 체크
 	const EDSDamageType DamageType = (SubAbilityData->SubAbilityType == EDSSubAbilityType::Explosion) ? EDSDamageType::Explosion : EDSDamageType::SubAttack;
 
 	const float Damage = CalculateSubAbilityDamage(SubAbilityData);
 
-	// 공격자는 투사체가 아니라 쏜 캐릭터. 수평·정규화는 SetKnockback이 한다
+	// 공격자는 투사체가 아니라 쏜 캐릭터
+	// 수평, 정규화는 SetKnockback
 	FDSDamageInfo DamageInfo(Damage, DamageType, OwnerCharacter);
 	DamageInfo.SetKnockback(KnockbackDirection, KnockbackStrength);
 
-	Damageable->ApplyDamage(DamageInfo);
+	const bool bAccepted = Damageable->ApplyDamage(DamageInfo);
 
-	UE_LOG(LogTemp, Log, TEXT("[UDSPlayerCombatComponent] 보조 공격 히트: %s  피해 %.2f  (%s)"), *Target->GetName(), Damage, *SubAbilityData->GetName());
+	UE_LOG(LogTemp, Log, TEXT("[UDSPlayerCombatComponent] 보조 공격 히트: %s  피해 %.2f  (%s)  받아들임 %s"),
+		*Target->GetName(), Damage, *SubAbilityData->GetName(), bAccepted ? TEXT("O") : TEXT("X"));
+
+	return bAccepted;
 }

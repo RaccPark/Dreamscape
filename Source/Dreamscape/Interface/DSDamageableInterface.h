@@ -23,6 +23,10 @@ class DREAMSCAPE_API IDSDamageableInterface
 
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
-	// 피해량·종류·공격자·넉백을 한 번에 받는다. 넉백이 없으면 KnockbackStrength가 0이다 (HasKnockback()으로 확인)
-	virtual void ApplyDamage(const FDSDamageInfo& DamageInfo) = 0;
+	// 피해량, 종류, 공격자, 넉백을 한 번에 받음
+	// 넉백이 없으면 KnockbackStrength가 0 (HasKnockback()으로 확인)
+	// 반환: 이 공격을 받아들였으면 true (피해를 입었거나 반응함)
+	// 무적, 사망, 이미 부서짐 -> false
+	// 공격 쪽의 적중 연출(카메라 흔들림) 기준
+	virtual bool ApplyDamage(const FDSDamageInfo& DamageInfo) = 0;
 };

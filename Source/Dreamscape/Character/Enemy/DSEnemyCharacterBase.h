@@ -39,6 +39,11 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stats")
 	TObjectPtr<class UDSVitalityComponent> VitalityComponent;
 
+	// 피격 반짝임
+	// Vitality의 OnDamaged를 셀프 구독
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Stats")
+	TObjectPtr<class UDSHitFlashComponent> HitFlashComponent;
+
 	UPROPERTY(EditAnywhere, Category = "Chase")
 	float ChaseStartRange;
 
@@ -128,9 +133,17 @@ protected:
 
 	void OnStateChanged(EDSEnemyState NewState);
 
+	// 히슽 스톱 시 레그돌이 사라지는 현상 방지
+	// 사망 다음 틱에 확인해서, 정지 중이면 풀린 뒤에 켠다
+	void StartRagdollWhenUnfrozen();
+	void HandleHitStopEndedForRagdoll();
+	void CancelPendingRagdoll();
+
+	FDelegateHandle PendingRagdollHandle;
+
 public:
 	// IDSDamageableInterface
-	virtual void ApplyDamage(const FDSDamageInfo& DamageInfo) override;
+	virtual bool ApplyDamage(const FDSDamageInfo& DamageInfo) override;
 
 	class UDSCharacterStatsComponent* GetStatsComponent() const { return StatsComponent; }
 	class UDSVitalityComponent* GetVitalityComponent() const { return VitalityComponent; }

@@ -9,7 +9,10 @@
 
 #include "Components/DSCharacterStatsComponent.h"
 #include "Components/DSVitalityComponent.h"
+#include "Components/DSHitFlashComponent.h"
+
 #include "Subsystem/DSRoomSubsystem.h"
+#include "Subsystem/DSHitStopSubsystem.h"
 
 #include "AIController.h"
 #include "BrainComponent.h"
@@ -29,6 +32,7 @@ ADSEnemyCharacterBase::ADSEnemyCharacterBase()
 	// 최대 체력은 StatsComponent의 BaseMaxHealth(기본 3).
 	StatsComponent = CreateDefaultSubobject<UDSCharacterStatsComponent>(TEXT("StatsComponent"));
 	VitalityComponent = CreateDefaultSubobject<UDSVitalityComponent>(TEXT("VitalityComponent"));
+	HitFlashComponent = CreateDefaultSubobject<UDSHitFlashComponent>(TEXT("HitFlashComponent"));
 
 	ChaseStartRange = 300.0f;
 	AttackStartRange = 50.0f;
@@ -98,6 +102,8 @@ void ADSEnemyCharacterBase::BeginPlay()
 
 void ADSEnemyCharacterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	CancelPendingRagdoll();
+
 	UWorld* World = GetWorld();
 	if (World)
 	{
@@ -112,21 +118,23 @@ void ADSEnemyCharacterBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-void ADSEnemyCharacterBase::ApplyDamage(const FDSDamageInfo& DamageInfo)
+bool ADSEnemyCharacterBase::ApplyDamage(const FDSDamageInfo& DamageInfo)
 {
 	if (!VitalityComponent)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("[ADSEnemyCharacterBase] VitalityComponent is nullptr!"));
-		return;
+		return false;
 	}
 
-	// 히트 리액션과 사망 처리는 VitalityComponent의 이벤트를 통해 일어난다.
-	// 피해가 무시되었으면 넉백도 적용하지 않는다. 플레이어와 같은 규칙.
-	// 넉백 저항치는 EnemyStatsComponent를 만들 때 얹는다.
-	if (VitalityComponent->ApplyDamage(DamageInfo) && DamageInfo.HasKnockback())
+	// 히트 리액션과 사망 처리는 VitalityComponent의 이벤트를 통해 일어남
+	// 피해가 무시되었으면 넉백도 적용하지 않는다 ->플레이어와 같은 규칙
+	const bool bApplied = VitalityComponent->ApplyDamage(DamageInfo);
+	if (bApplied && DamageInfo.HasKnockback())
 	{
 		LaunchCharacter(DamageInfo.KnockbackDirection * DamageInfo.KnockbackStrength, true, true);
 	}
+
+	return bApplied;
 }
 
 void ADSEnemyCharacterBase::SetDormant(bool bNewDormant)
@@ -284,7 +292,8 @@ void ADSEnemyCharacterBase::OnDeath()
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-	DoRagdoll();
+	// 막타의 히트 스톱은 이 함수가 끝난 뒤에 요청되므로 한 틱 뒤에 판단
+	GetWorldTimerManager().SetTimerForNextTick(this, &ADSEnemyCharacterBase::StartRagdollWhenUnfrozen);
 
 	// Set death flag in animation instance
 	if (EnemyAnimInstance)
@@ -441,6 +450,53 @@ void ADSEnemyCharacterBase::OnStateChanged(EDSEnemyState NewState)
 	}
 }
 
+void ADSEnemyCharacterBase::StartRagdollWhenUnfrozen()
+{
+	// 그사이 리셋되었으면 켜지 않음
+	if (!VitalityComponent || !VitalityComponent->IsDead())
+	{
+		return;
+	}
+
+	UDSHitStopSubsystem* HitStop = GetWorld()->GetSubsystem<UDSHitStopSubsystem>();
+	if (HitStop && HitStop->IsHitStopActive())
+	{
+		// 정지 동안은 맞은 포즈 그대로 멈춰 있다가 풀리면 쓰러짐
+		if (!PendingRagdollHandle.IsValid())
+		{
+			PendingRagdollHandle = HitStop->OnHitStopEnded.AddUObject(this, &ADSEnemyCharacterBase::HandleHitStopEndedForRagdoll);
+		}
+		return;
+	}
+
+	DoRagdoll();
+}
+
+void ADSEnemyCharacterBase::HandleHitStopEndedForRagdoll()
+{
+	CancelPendingRagdoll();
+
+	if (VitalityComponent && VitalityComponent->IsDead())
+	{
+		DoRagdoll();
+	}
+}
+
+void ADSEnemyCharacterBase::CancelPendingRagdoll()
+{
+	if (!PendingRagdollHandle.IsValid())
+	{
+		return;
+	}
+
+	if (UDSHitStopSubsystem* HitStop = GetWorld()->GetSubsystem<UDSHitStopSubsystem>())
+	{
+		HitStop->OnHitStopEnded.Remove(PendingRagdollHandle);
+	}
+
+	PendingRagdollHandle.Reset();
+}
+
 void ADSEnemyCharacterBase::OnAttackMontageEnded(UAnimMontage* Montage, bool bInterrupted)
 {
 	// Handle logic after attack montage ends, e.g., reset attack state
@@ -462,6 +518,7 @@ void ADSEnemyCharacterBase::ResetForRespawn()
 	// 6. AI 재시작
 	// 7. 지금 보이는 방에 따라 휴면 판정 다시
 
+	CancelPendingRagdoll();
 
 	if (!bResetOnPlayerRespawn || !bInitialStateCaptured)
 	{
@@ -469,7 +526,8 @@ void ADSEnemyCharacterBase::ResetForRespawn()
 	}
 
 	// 1
-	// 살아 있는 적: 콜리전, 이동, BT, 틱 복구 / 죽은 적: 표시, 레그돌 중력 복구만 하고 반환
+	// 살아 있는 적: 콜리전, 이동, BT, 틱 복구
+	// 죽은 적: 표시, 레그돌 중력 복구만 하고 반환
 	StopRoomChase();
 	SetDormant(false);
 

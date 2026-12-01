@@ -6,6 +6,8 @@
 #include "Components/Inventory/DSItemData.h"
 #include "Types/DSWeaponTrailTypes.h"
 #include "../DSSwordWeaponBase.h"
+#include "Types/DSCameraShakeTypes.h"
+#include "Types/DSHitStopTypes.h"
 #include "DSWeaponItemData.generated.h"
 
 /**
@@ -70,6 +72,14 @@ public:
 	// 휘두를 때 칼날 트레일
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon Data|Trail")
 	FDSWeaponTrailSettings Trail;
+
+	// 기본 공격이 대상에 받아들여졌을 때 카메라 흔들림
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon Data|Feedback")
+	FDSCameraShakeSettings HitShake;
+
+	// 기본 공격이 대상에 받아들여졌을 때 히트 스톱
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Weapon Data|Feedback")
+	FDSHitStopSettings HitStop;
 
 	virtual void UseItem(class ACharacter* Character) override;
 };

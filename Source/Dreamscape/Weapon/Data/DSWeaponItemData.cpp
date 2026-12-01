@@ -17,6 +17,10 @@ UDSWeaponItemData::UDSWeaponItemData()
 	RecoveryTime = 0.5f;
 	AttackRange = 100.0f;	// 테스트 값
 	LungeImpulse = 600.0f;
+
+	// 기본 공격 히트스톱은 기본으로 on
+	HitStop.bEnabled = true;
+	HitStop.Duration = 0.06f;
 }
 
 void UDSWeaponItemData::UseItem(ACharacter* Character)
