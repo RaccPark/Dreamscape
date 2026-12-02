@@ -65,15 +65,28 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "LevelTransition")
 	float ArrivalFadeInTime;
 
+	// 로딩 히치가 페이드 시간을 먹지 않도록, 이 시간(초)보다 짧은 프레임이
+	// ArrivalStableFrameCount번 연속으로 나온 뒤 페이드 인 시작
+	UPROPERTY(EditAnywhere, Category = "LevelTransition")
+	float ArrivalStableFrameTime;
+
+	UPROPERTY(EditAnywhere, Category = "LevelTransition")
+	int32 ArrivalStableFrameCount;
+
+	// 계속 끊겨도 이 실제 시간(초)이 지나면 그냥 시작
+	UPROPERTY(EditAnywhere, Category = "LevelTransition")
+	float ArrivalFadeMaxWait;
+
+
 private:
 	void FinishArrival();
+	void WaitStableFramesForFadeIn();
 
 	TWeakObjectPtr<class ADSCharacterPlayer> ArrivingPlayer;
 	bool bArrivalFade;
 
-	// 학교 전시 준비하다가 그냥 너무 현타온다
-	// 차피 다 AI라고 지적할게 뻔한데 수작업으로 시간 지체할 바에
-	// 내가 구조짜고 AI한테 확인하면서 만드는게 훨 빠르지
-	// 뭐만하면 이거 AI로 만들었죠, 이거 어떻게 하는지 알아요? -> 이거 신경쓰느라 시간날림;;
-	// 그리고 애초에 공지를 일주일 전에 빌드뽑아오라고 하는게 말이됨?
+	int32 ArrivalStableFrames;
+	float ArrivalFadeWaitTime;
+
+
 };

@@ -49,6 +49,11 @@ ADSGameModeBase::ADSGameModeBase()
 	bRespawnInProgress = false;
 
 	ArrivalFadeInTime = 0.5f;
+	ArrivalStableFrameTime = 1.f / 30.f;
+	ArrivalStableFrameCount = 3;
+	ArrivalFadeMaxWait = 2.f;
+	ArrivalStableFrames = 0;
+	ArrivalFadeWaitTime = 0.f;
 	bArrivalFade = false;
 }
 
@@ -234,9 +239,30 @@ void ADSGameModeBase::FinishArrival()
 	if (bArrivalFade)
 	{
 		bArrivalFade = false;
-		if (APlayerCameraManager* CameraManager = UGameplayStatics::GetPlayerCameraManager(this, 0))
-		{
-			CameraManager->StartCameraFade(1.f, 0.f, ArrivalFadeInTime, FLinearColor::Black, false, false);
-		}
+
+		// 화면은 HandlePlayerArrived의 수동 페이드(검정)로 유지 중
+		// 로딩 직후 프레임은 길어서 바로 시작하면 페이드가 한두 프레임에 끝남
+		ArrivalStableFrames = 0;
+		ArrivalFadeWaitTime = 0.f;
+		GetWorldTimerManager().SetTimerForNextTick(this, &ADSGameModeBase::WaitStableFramesForFadeIn);
+	}
+}
+
+void ADSGameModeBase::WaitStableFramesForFadeIn()
+{
+	// 히트스톱 등 시간 배율과 무관하게 실제 프레임 시간으로 판단
+	const float RealDelta = GetWorld()->DeltaRealTimeSeconds;
+	ArrivalFadeWaitTime += RealDelta;
+	ArrivalStableFrames = (RealDelta <= ArrivalStableFrameTime) ? ArrivalStableFrames + 1 : 0;
+
+	if (ArrivalStableFrames < ArrivalStableFrameCount && ArrivalFadeWaitTime < ArrivalFadeMaxWait)
+	{
+		GetWorldTimerManager().SetTimerForNextTick(this, &ADSGameModeBase::WaitStableFramesForFadeIn);
+		return;
+	}
+
+	if (APlayerCameraManager* CameraManager = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		CameraManager->StartCameraFade(1.f, 0.f, ArrivalFadeInTime, FLinearColor::Black, false, false);
 	}
 }
