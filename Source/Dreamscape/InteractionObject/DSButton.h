@@ -43,6 +43,16 @@ protected:
 
 	bool bWasInteracted;
 
+	// 켜짐/꺼짐 상태
+	// 연결된 액터를 실제로 깨운 상호작용마다 뒤집힘
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Interaction")
+	bool bIsOn;
+
+	// 상태가 바뀐 직후 호출
+	// 레버 손잡이 같은 연출은 BP에서 구현
+	UFUNCTION(BlueprintImplementableEvent, Category = "Interaction")
+	void OnButtonStateChanged(bool bNewIsOn);
+
 public:	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;

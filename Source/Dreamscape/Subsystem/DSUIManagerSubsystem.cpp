@@ -114,3 +114,15 @@ void UDSUIManagerSubsystem::TogglePauseMenu()
 		PauseGame();
 	}
 }
+
+void UDSUIManagerSubsystem::ResetForNewLevel()
+{
+	// LocalPlayer 서브시스템은 레벨을 넘어 생존
+	// 이전 레벨 컨트롤러가 만든 위젯과 일시정지 플래그를 버림
+	if (InGamePauseMenuWidget)
+	{
+		InGamePauseMenuWidget->RemoveFromParent();
+		InGamePauseMenuWidget = nullptr;
+	}
+	bIsPaused = false;
+}

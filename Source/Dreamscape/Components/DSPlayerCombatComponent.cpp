@@ -343,6 +343,44 @@ void UDSPlayerCombatComponent::AdvanceCombo()
 	SetComboCheckTimer();
 }
 
+void UDSPlayerCombatComponent::CancelCombo()
+{
+	// 공격 중도 회복 중도 아니면 할 일 없음 (여러 번 불려도 안전)
+	if (CurrentCombo == 0 && !bIsRecovering)
+	{
+		return;
+	}
+
+	UE_LOG(LogTemp, Log, TEXT("[Command] CancelCombo: 콤보 %d 취소 (회복 중 %d)"), CurrentCombo, bIsRecovering);
+
+	// Invalidate는 핸들만 비운다. 매니저에 걸린 타이머를 실제로 내려야 ComboCheck/OnRecoveryFinished가 안 온다
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(ComboTimerHandle);
+		World->GetTimerManager().ClearTimer(RecoveryTimerHandle);
+	}
+
+	// 블렌드 아웃 중인 공격 몽타주가 나중에 ComboActionEnd를 불러 회복을 다시 시작하지 않도록 뗀다
+	// AdvanceCombo 재시작으로 인스턴스가 둘일 수 있어 전부 돈다
+	UAnimInstance* AnimInstance = OwnerCharacter ? OwnerCharacter->GetMesh()->GetAnimInstance() : nullptr;
+	UAnimMontage* Montage = EquippedWeaponData ? EquippedWeaponData->AttackMontage.Get() : nullptr;
+	if (AnimInstance && Montage)
+	{
+		for (FAnimMontageInstance* Instance : AnimInstance->MontageInstances)
+		{
+			if (Instance && Instance->Montage == Montage)
+			{
+				Instance->OnMontageEnded.Unbind();
+			}
+		}
+	}
+
+	CurrentCombo = 0;
+	bComboWindowOpen = false;
+	bIsRecovering = false;
+	PendingComboCommand.Reset();
+}
+
 void UDSPlayerCombatComponent::ComboActionEnd(UAnimMontage* TargetMontage, bool bInterrupted)
 {
 	ensure(CurrentCombo != 0);

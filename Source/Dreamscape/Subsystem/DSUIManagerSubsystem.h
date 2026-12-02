@@ -24,6 +24,9 @@ protected:
 public:
 	void TogglePauseMenu();
 
+	// 새 레벨의 ADSPlayerController::BeginPlay가 호출
+	void ResetForNewLevel();
+
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Input")
 	TObjectPtr<class UInputMappingContext> IMC_Default;

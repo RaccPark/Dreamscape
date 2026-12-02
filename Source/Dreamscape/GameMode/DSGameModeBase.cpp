@@ -44,6 +44,8 @@ ADSGameModeBase::ADSGameModeBase()
 	RespawnFadeOutTime = 0.5f;
 	RespawnFadeInTime = 0.5f;
 
+	bRunTutorial = false;
+
 	bRespawnInProgress = false;
 
 	ArrivalFadeInTime = 0.5f;

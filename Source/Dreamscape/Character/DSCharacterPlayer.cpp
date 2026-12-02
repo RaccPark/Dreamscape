@@ -277,10 +277,19 @@ void ADSCharacterPlayer::BeginPlay()
 	}
 
 	// 튜토리얼 시작
-	APlayerController* PC = CastChecked<APlayerController>(GetController());
-	if (UDSTutorialSubsystem* TutorialSubsystem = ULocalPlayer::GetSubsystem<UDSTutorialSubsystem>(PC->GetLocalPlayer()))
+	// 켠 레벨(GameMode bRunTutorial)에서, 이번 게임에서 아직 끝내지 않았을 때만
+	const ADSGameModeBase* DSGameMode = GetWorld()->GetAuthGameMode<ADSGameModeBase>();
+	const UDSProgressSubsystem* Progress = GetGameInstance()->GetSubsystem<UDSProgressSubsystem>();
+	const bool bRunTutorial = DSGameMode && DSGameMode->ShouldRunTutorial()
+		&& !(Progress && Progress->IsTutorialCompleted());
+
+	if (bRunTutorial)
 	{
-		TutorialSubsystem->BindAndStart(this);
+		APlayerController* PC = CastChecked<APlayerController>(GetController());
+		if (UDSTutorialSubsystem* TutorialSubsystem = ULocalPlayer::GetSubsystem<UDSTutorialSubsystem>(PC->GetLocalPlayer()))
+		{
+			TutorialSubsystem->BindAndStart(this);
+		}
 	}
 
 
@@ -666,6 +675,14 @@ UDSScreenEffectComponent* ADSCharacterPlayer::GetScreenEffectComponent() const
 	return ScreenEffectComponent;
 }
 
+void ADSCharacterPlayer::HandleInputInterrupted()
+{
+	if (PlayerFSMComponent)
+	{
+		PlayerFSMComponent->HandleInputInterrupted();
+	}
+}
+
 void ADSCharacterPlayer::OnPausePressed(const FInputActionValue& Value)
 {
 	ADSPlayerController* PlayerController = Cast<ADSPlayerController>(GetController());
@@ -788,21 +805,22 @@ void ADSCharacterPlayer::PlayRollMontage()
 	AnimInstance->Montage_Play(RollMontage);
 }
 
-void ADSCharacterPlayer::PlayHitMontage()
+UAnimMontage* ADSCharacterPlayer::PlayHitMontage()
 {
 	if (!HitMontage)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("HitMontage is not set!"));
-		return;
+		return nullptr;
 	}
 
 	UAnimInstance* AnimInstance = GetMesh()->GetAnimInstance();
 	if (!AnimInstance)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("AnimInstance is not valid!"));
-		return;
+		return nullptr;
 	}
-	AnimInstance->Montage_Play(HitMontage);
+
+	return AnimInstance->Montage_Play(HitMontage) > 0.f ? HitMontage.Get() : nullptr;
 }
 
 void ADSCharacterPlayer::RotateCharacterToMouseCursor()
@@ -1143,6 +1161,11 @@ FDSCarriedPlayerState ADSCharacterPlayer::CaptureCarriedState() const
 		State.CurrentHealth = PlayerVitalityComponent->GetCurrentHealth();
 		State.CurrentStamina = PlayerVitalityComponent->GetCurrentStamina();
 	}
+	if (InventoryComponent)
+	{
+		State.Inventory = InventoryComponent->GetSnapshot();
+		State.bHasInventory = true;
+	}
 
 	return State;
 }
@@ -1159,5 +1182,10 @@ void ADSCharacterPlayer::RestoreCarriedState(const FDSCarriedPlayerState& State)
 	{
 		PlayerVitalityComponent->SetCurrentHealth(State.CurrentHealth);
 		PlayerVitalityComponent->SetCurrentStamina(State.CurrentStamina);
+	}
+
+	if (InventoryComponent && State.bHasInventory)
+	{
+		InventoryComponent->ApplySnapshot(State.Inventory);
 	}
 }

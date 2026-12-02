@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Types/DSPlayerStatTypes.h"
+#include "Components/Inventory/DSInventorySlot.h"
 #include "DSProgressSubsystem.generated.h"
 
 // 플레이어의 스탯, 체력, 스테미나 유지 목적의 구조체
@@ -21,6 +22,13 @@ struct FDSCarriedPlayerState
 
 	UPROPERTY()
 	float CurrentStamina = 0.f;
+
+	UPROPERTY()
+	FDSInventorySnapshot Inventory;
+
+	// 인벤토리가 없는 플레이어에게서 캡처한 경우 빈 인벤토리로 덮지 않게
+	UPROPERTY()
+	bool bHasInventory = false;
 };
 
 USTRUCT()
@@ -74,6 +82,11 @@ public:
 	bool IsBossDefeated(const FString& EncounterId) const;
 	void MarkBossDefeated(const FString& EncounterId);
 
+	// 튜토리얼
+	// 새 게임마다 1회
+	bool IsTutorialCompleted() const { return bTutorialCompleted; }
+	void MarkTutorialCompleted() { bTutorialCompleted = true; }
+
 private:
 	UPROPERTY()
 	FDSCarriedPlayerState CarriedPlayerState;
@@ -87,4 +100,6 @@ private:
 	bool bHasCarriedPlayerState;
 	FName PendingEntryTag;
 	bool bArrivalFadePending;
+
+	bool bTutorialCompleted = false;
 };

@@ -46,6 +46,8 @@ public:
 	void HandleSubAttackReleased();
 	void HandleSubAttackEnded();
 
+	void HandleInputInterrupted();
+
 	void HandleFall();
 	void HandleLand();
 	void HandleHit();

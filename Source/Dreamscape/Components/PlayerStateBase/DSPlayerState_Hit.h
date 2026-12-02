@@ -20,4 +20,8 @@ public:
 	virtual void Exit() override;
 
 	virtual void OnHit() override;
+
+protected:
+	// HitEnd 노티파이를 못 받고 몽타주가 끝났을 때의 안전망
+	void HandleHitMontageEnded(class UAnimMontage* Montage, bool bInterrupted);
 };

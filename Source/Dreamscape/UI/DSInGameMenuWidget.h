@@ -29,6 +29,12 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<class UWidgetSwitcher> WidgetSwitcher;
 
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<class UButton> MainMenuButton;
+
+	UFUNCTION()
+	void HandleMainMenuClicked();
+
 public:
 	void SwitchWidget(EPauseMenuType MenuType);
 };

@@ -3,7 +3,6 @@
 
 #include "Components/DSInventoryComponent.h"
 #include "Components/Inventory/DSItemData.h"
-#include "Components/Inventory/DSInventorySlot.h"
 
 #include "Character/DSCharacterPlayer.h"
 
@@ -143,6 +142,35 @@ void UDSInventoryComponent::EquipWeapon(int32 SlotIndex)
 TArray<FInventorySlot>& UDSInventoryComponent::GetWeaponSlots()
 {
 	return WeaponSlots;
+}
+
+FDSInventorySnapshot UDSInventoryComponent::GetSnapshot() const
+{
+	FDSInventorySnapshot Snapshot;
+	Snapshot.WeaponSlots = WeaponSlots;
+	Snapshot.CollectibleSlots = CollectibleSlots;
+	Snapshot.Currency = CurrentCurrency;
+	Snapshot.EquippedWeaponSlotIndex = CurrentWeaponSlotIndex;
+	return Snapshot;
+}
+
+void UDSInventoryComponent::ApplySnapshot(const FDSInventorySnapshot& Snapshot)
+{
+	WeaponSlots = Snapshot.WeaponSlots;
+	CollectibleSlots = Snapshot.CollectibleSlots;
+
+	// 슬롯 수는 이 컴포넌트 설정을 따름
+	WeaponSlots.SetNum(MaxWeaponSlots);
+	CollectibleSlots.SetNum(MaxCollectibleSlots);
+
+	CurrentCurrency = Snapshot.Currency;
+	OnInventoryUpdated.Broadcast();
+
+	// 무기 액터는 이전 레벨과 함께 파괴됐으므로 다시 장착
+	if (WeaponSlots.IsValidIndex(Snapshot.EquippedWeaponSlotIndex) && !WeaponSlots[Snapshot.EquippedWeaponSlotIndex].IsEmpty())
+	{
+		EquipWeapon(Snapshot.EquippedWeaponSlotIndex);
+	}
 }
 
 

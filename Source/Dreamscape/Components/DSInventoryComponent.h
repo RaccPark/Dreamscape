@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Components/Inventory/DSInventorySlot.h"
 #include "DSInventoryComponent.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryUpdated);
@@ -33,6 +34,10 @@ public:
 	void EquipWeapon(int32 SlotIndex);
 
 	TArray<struct FInventorySlot>& GetWeaponSlots();
+
+	// 레벨 전환
+	FDSInventorySnapshot GetSnapshot() const;
+	void ApplySnapshot(const FDSInventorySnapshot& Snapshot);
 
 	// Delegates
 	FOnInventoryUpdated OnInventoryUpdated;

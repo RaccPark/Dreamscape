@@ -39,6 +39,18 @@ protected:
 
 	bool bDestroyed;
 
+	// 제자리 둥둥
+	UPROPERTY(EditAnywhere, Category = "Float")
+	float FloatAmplitude;	// 위아래 진폭 (유닛) 0이면 정지
+
+	UPROPERTY(EditAnywhere, Category = "Float")
+	float FloatPeriod;		// 한 번 오르내리는 데 걸리는 시간 (초)
+
+private:
+	FVector FloatBaseLocation;
+	float FloatTime;
+	bool bFloatBaseCaptured;
+
 public:	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;

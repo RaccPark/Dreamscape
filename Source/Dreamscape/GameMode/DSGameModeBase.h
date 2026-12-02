@@ -20,6 +20,8 @@ public:
 	// 플레이어가 죽으면 캐릭터가 호출
 	void HandlePlayerDeath(class ADSCharacterPlayer* Player);
 
+	bool ShouldRunTutorial() const { return bRunTutorial; }
+
 protected:
 	// 사망 후 페이드 아웃 시작까지
 	UPROPERTY(EditAnywhere, Category = "Respawn")
@@ -30,6 +32,10 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Respawn")
 	float RespawnFadeInTime;
+
+	// 이 레벨에서 튜토리얼을 진행할지. 튜토리얼 레벨의 GameMode BP에서만 켠다
+	UPROPERTY(EditAnywhere, Category = "Tutorial")
+	bool bRunTutorial;
 
 private:
 	void BeginRespawnFade();

@@ -43,6 +43,8 @@ void UDSProgressSubsystem::ResetProgress()
 	CrystalProgress.Empty();
 	DefeatedBossIds.Empty();
 
+	bTutorialCompleted = false;
+
 	PendingEntryTag = NAME_None;
 	bArrivalFadePending = false;
 

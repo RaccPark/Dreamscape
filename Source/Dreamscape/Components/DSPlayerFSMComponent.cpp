@@ -128,6 +128,14 @@ void UDSPlayerFSMComponent::HandleSubAttackEnded()
 	}
 }
 
+void UDSPlayerFSMComponent::HandleInputInterrupted()
+{
+	if (CurrentState)
+	{
+		CurrentState->OnInputInterrupted();
+	}
+}
+
 void UDSPlayerFSMComponent::HandleFall()
 {
 	if (CurrentState)

@@ -115,6 +115,11 @@ public:
 	// DSSwordAttackCommand가 호출
 	void ComboActionBegin();
 
+	// 진행 중인 콤보, 회복을 끊는다
+	// 피격, 사망 등으로 SwordAttack 상태를 비정상 이탈할 때 부른다
+	// OnAttackSequenceEnded는 방송하지 않는다 (FSM은 이미 다른 상태로 넘어갔다)
+	void CancelCombo();
+
 protected:
 	void ComboActionEnd(class UAnimMontage* TargetMontage, bool bInterrupted);
 	void SetComboCheckTimer();

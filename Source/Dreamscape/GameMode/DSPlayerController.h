@@ -65,6 +65,9 @@ protected:
 	// 다른 클래스는 bShowMouseCursor / SetInputMode를 직접 건드리지 않는다
 	void ApplyCursorForMode(EPlayerInputMode Mode);
 
+	UPROPERTY(EditAnywhere, Category = "Level")
+	TSoftObjectPtr<UWorld> MainMenuLevel;
+
 protected:
 	void SetupInputComponent() override;
 
@@ -76,6 +79,13 @@ public:
 
 	UFUNCTION()
 	void ChangeInputMode(EPlayerInputMode NewInputMode);
+
+	// 일시정지 메뉴 버튼
+	// 엔딩이 호출
+	UFUNCTION(BlueprintCallable, Category = "Level")
+	void ReturnToMainMenu();
+
+	void SetHUDVisible(bool bVisible);
 
 	EPlayerInputMode GetCurrentInputMode() const;
 
