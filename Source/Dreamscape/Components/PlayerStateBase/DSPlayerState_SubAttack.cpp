@@ -89,3 +89,20 @@ void UDSPlayerState_SubAttack::OnSubAttackEnded()
 	// 회복 시간까지 끝난 뒤에 호출(OnSubAbilityEnded -> 캐릭터 -> FSM)
 	OwnerFSMComponent->ChangeState(EPlayerStateType::EPS_Idle);
 }
+
+void UDSPlayerState_SubAttack::OnInputInterrupted()
+{
+	if (!PlayerCharacter || !OwnerFSMComponent)
+	{
+		return;
+	}
+
+	// 충전 중일 때만 끊음
+	// 이미 발사해서 회복 중이면 OnSubAttackEnded가 정상적으로 옴
+	UDSPlayerSubAbilityComponent* SubAbilityComponent = PlayerCharacter->GetSubAbilityComponent();
+	if (SubAbilityComponent && SubAbilityComponent->IsCharging())
+	{
+		// Exit()가 CancelCharge() 호출
+		OwnerFSMComponent->ChangeState(EPlayerStateType::EPS_Idle);
+	}
+}

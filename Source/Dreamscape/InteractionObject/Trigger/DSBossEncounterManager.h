@@ -8,6 +8,7 @@
 #include "DSBossEncounterManager.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnBossEncounterReset);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnBossEncounterFinished, class ADSBossCharacterBase*, Boss);
 
 UCLASS()
 class DREAMSCAPE_API ADSBossEncounterManager : public AActor
@@ -29,6 +30,10 @@ public:
 	// 트리거, BP 연출(음악 정지 등)이 구독
 	UPROPERTY(BlueprintAssignable, Category = "Boss Encounter")
 	FOnBossEncounterReset OnEncounterReset;
+
+	// 보스 처치 후 연출(엔딩 디렉터)이 구독
+	UPROPERTY(BlueprintAssignable, Category = "Boss Encounter")
+	FOnBossEncounterFinished OnEncounterFinished;
 
 protected:
 	// Called when the game starts or when spawned

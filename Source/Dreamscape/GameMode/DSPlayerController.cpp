@@ -15,9 +15,19 @@
 #include "UI/DSResourceBarWidget.h"
 #include "UI/DSMousePointerWidget.h"
 
+#include "Kismet/GameplayStatics.h"
+
 void ADSPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (ULocalPlayer* LP = GetLocalPlayer())
+	{
+		if (UDSUIManagerSubsystem* UIManager = LP->GetSubsystem<UDSUIManagerSubsystem>())
+		{
+			UIManager->ResetForNewLevel();
+		}
+	}
 
 	ULocalPlayer* LocalPlayer = GetLocalPlayer();
 	if (LocalPlayer)
@@ -218,6 +228,16 @@ void ADSPlayerController::ChangeInputMode(EPlayerInputMode NewInputMode)
 		return;
 	}
 
+	// Gameplay를 떠나면 IMC가 빠져 눌린 입력의 Completed가 오지 않음
+	// 누르는 동안 유지되는 상태(보조 공격 충전)가 갇히지 않게 알림
+	if (CurrentInputMode == EPlayerInputMode::Gameplay)
+	{
+		if (ADSCharacterPlayer* CharacterPlayer = Cast<ADSCharacterPlayer>(GetPawn()))
+		{
+			CharacterPlayer->HandleInputInterrupted();
+		}
+	}
+
 	switch (NewInputMode)
 	{
 	case EPlayerInputMode::Gameplay:
@@ -229,6 +249,25 @@ void ADSPlayerController::ChangeInputMode(EPlayerInputMode NewInputMode)
 	case EPlayerInputMode::Cinematic:
 		ApplyCinematicMode();
 		break;
+	}
+}
+
+void ADSPlayerController::ReturnToMainMenu()
+{
+	if (MainMenuLevel.IsNull())
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[ADSPlayerController] MainMenuLevel이 지정되지 않았습니다"));
+		return;
+	}
+
+	UGameplayStatics::OpenLevelBySoftObjectPtr(this, MainMenuLevel);
+}
+
+void ADSPlayerController::SetHUDVisible(bool bVisible)
+{
+	if (PlayerHUDWidget)
+	{
+		PlayerHUDWidget->SetVisibility(bVisible ? ESlateVisibility::SelfHitTestInvisible : ESlateVisibility::Collapsed);
 	}
 }
 

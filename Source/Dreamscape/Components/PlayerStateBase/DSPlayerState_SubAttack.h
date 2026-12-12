@@ -21,4 +21,6 @@ public:
 
 	virtual void OnSubAttackReleased() override;
 	virtual void OnSubAttackEnded() override;
+
+	virtual void OnInputInterrupted() override;
 };

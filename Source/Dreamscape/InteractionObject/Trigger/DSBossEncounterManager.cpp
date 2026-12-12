@@ -219,6 +219,7 @@ void ADSBossEncounterManager::FinishEncounter()
 	OpenDoors();
 
 	// 보스전 후
+	OnEncounterFinished.Broadcast(SpawnedBoss.Get());
 }
 
 void ADSBossEncounterManager::OpenDoors()

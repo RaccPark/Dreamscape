@@ -26,6 +26,7 @@ ADSButton::ADSButton()
 
 	bWasInteracted = false;
 	bIsActiveOnlyOnce = false;
+	bIsOn = false;
 }
 
 // Called when the game starts or when spawned
@@ -74,6 +75,8 @@ void ADSButton::Interact(ADSCharacterPlayer* Player)
 				ActivatableActor->Activate();
 			}
 		}
+		bIsOn = !bIsOn;
+		OnButtonStateChanged(bIsOn);
 
 		if (bIsActiveOnlyOnce)
 		{

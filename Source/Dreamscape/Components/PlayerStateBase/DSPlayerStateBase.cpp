@@ -101,3 +101,7 @@ void UDSPlayerStateBase::OnDeath()
 
 	OwnerFSMComponent->ChangeState(EPlayerStateType::EPS_Death);
 }
+
+void UDSPlayerStateBase::OnInputInterrupted()
+{
+}

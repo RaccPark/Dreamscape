@@ -22,8 +22,8 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnTutorialStepChanged, EDSTutorial
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnTutorialAllCompleted);
 
 /**
- * 튜토리얼 이벤트 큐를 관리하는 LocalPlayer 서브시스템.
- * ADSCharacterPlayer::BeginPlay에서 BindAndStart()를 호출하여 시작.
+ * 튜토리얼 이벤트 큐를 관리하는 LocalPlayer 서브시스템
+ * ADSCharacterPlayer::BeginPlay에서 BindAndStart()를 호출하여 시작
  *
  * 완료 조건:
  *   Movement       - 플레이어가 Walk 상태 진입

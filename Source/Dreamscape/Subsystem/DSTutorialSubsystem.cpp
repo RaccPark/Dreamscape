@@ -8,6 +8,7 @@
 #include "UI/DSTutorialWidget.h"
 #include "Blueprint/UserWidget.h"
 #include "Kismet/GameplayStatics.h"
+#include "Subsystem/DSProgressSubsystem.h"
 
 void UDSTutorialSubsystem::Deinitialize()
 {
@@ -27,6 +28,14 @@ void UDSTutorialSubsystem::BindAndStart(ADSCharacterPlayer* Player)
 	}
 
 	CachedPlayer = Player;
+
+	// 이전 레벨의 위젯은 뷰포트에서 이미 빠짐
+	// 남겨두면 최초 생성에 걸려 2회차부터 튜토리얼 UI가 보이지 않음
+	if (TutorialWidget)
+	{
+		TutorialWidget->RemoveFromParent();
+		TutorialWidget = nullptr;
+	}
 
 	// --- 위젯 클래스 로드 (BP에서 WBP_Tutorial 생성 후 경로 일치 필요) ---
 	TutorialWidgetClass = LoadClass<UDSTutorialWidget>(
@@ -149,6 +158,10 @@ void UDSTutorialSubsystem::AdvanceToNextStep()
 			TutorialWidget->PlayTutorialCompleteAnimation();
 		}
 
+		if (UDSProgressSubsystem* Progress = GetLocalPlayer()->GetGameInstance()->GetSubsystem<UDSProgressSubsystem>())
+		{
+			Progress->MarkTutorialCompleted();
+		}
 		OnTutorialAllCompletedDelegate.Broadcast();
 		return;
 	}

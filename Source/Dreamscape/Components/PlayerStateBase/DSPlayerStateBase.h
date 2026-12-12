@@ -37,6 +37,9 @@ public:
 	virtual void OnComboActionEnd();
 	virtual void OnDeath();
 
+	// 입력 모드가 Gameplay를 떠나 눌린 입력의 Completed가 오지 않을 때
+	virtual void OnInputInterrupted();
+
 protected:
 	UPROPERTY()
 	TObjectPtr<class UDSPlayerFSMComponent> OwnerFSMComponent;

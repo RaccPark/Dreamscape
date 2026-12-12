@@ -3,6 +3,8 @@
 
 #include "UI/DSInGameMenuWidget.h"
 #include "Components/WidgetSwitcher.h"
+#include "Components/Button.h"
+#include "GameMode/DSPlayerController.h"
 
 void UDSInGameMenuWidget::NativeConstruct()
 {
@@ -11,6 +13,19 @@ void UDSInGameMenuWidget::NativeConstruct()
 	if (WidgetSwitcher)
 	{
 		SwitchWidget(EPauseMenuType::PMT_Weapon);
+	}
+
+	if (MainMenuButton)
+	{
+		MainMenuButton->OnClicked.AddUniqueDynamic(this, &UDSInGameMenuWidget::HandleMainMenuClicked);
+	}
+}
+
+void UDSInGameMenuWidget::HandleMainMenuClicked()
+{
+	if (ADSPlayerController* PC = Cast<ADSPlayerController>(GetOwningPlayer()))
+	{
+		PC->ReturnToMainMenu();
 	}
 }
 

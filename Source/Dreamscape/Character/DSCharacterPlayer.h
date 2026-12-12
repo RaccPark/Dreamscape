@@ -220,6 +220,7 @@ public:
 
 	UDSPlayerFSMComponent* GetPlayerFSMComponent() const;
 
+
 	UFUNCTION(BlueprintPure, Category = "Player")
 	class UDSPlayerStatsComponent* GetStatsComponent() const;
 
@@ -240,6 +241,8 @@ public:
 
 	class UDSScreenEffectComponent* GetScreenEffectComponent() const;
 
+	void HandleInputInterrupted();
+
 // Animation Montage Section
 protected:
 	
@@ -252,7 +255,10 @@ protected:
 // Animation Montage Play Section
 public:
 	void PlayRollMontage();
-	void PlayHitMontage();
+
+	// 재생한 몽타주를 돌려줌
+	// 재생하지 못했으면 nullptr
+	UAnimMontage* PlayHitMontage();
 
 public:
 	void Move(const struct FInputActionValue& Value);
