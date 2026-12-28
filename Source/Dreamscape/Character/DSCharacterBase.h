@@ -31,8 +31,6 @@ protected:
 	UPROPERTY(EditAnywhere, Category = CharacterControl, Meta = (AllowPrivateAccess = "true"))
 	TMap<ECharacterControlType, class UDSCharacterControlData*> CharacterControlManager;
 
-	// 체력은 여기 있지 않다. 플레이어는 UDSVitalityComponent가, 적 캐릭터는 각자 소유한다.
-
 protected:
 	virtual void OnDeath();
 
